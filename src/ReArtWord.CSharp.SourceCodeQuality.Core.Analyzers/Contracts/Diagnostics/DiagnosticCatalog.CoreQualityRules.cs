@@ -88,7 +88,7 @@ internal static partial class DiagnosticCatalog
     public static readonly DiagnosticDescriptor CollectionReadonlyRecommendationRule = new(
         CollectionReadonlyRecommendationRuleId,
         "コレクションreadonly推奨",
-        "コレクション '{0}' は再代入を避けるため readonly、get-only、または init-only 化を検討してください。",
+        "コレクション '{0}' の再代入を防ぐため、{1} を検討してください。",
         "設計",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -172,11 +172,11 @@ internal static partial class DiagnosticCatalog
     public static readonly DiagnosticDescriptor NullComparisonOperatorRule = new(
         NullComparisonOperatorRuleId,
         "null比較演算子禁止",
-        "nullを '{0}' で比較せず、is null、is not null、null条件演算子、null合体演算子など適切な構文を使用してください。",
+        "null との '{0}' 比較は避けてください。{1}",
         "可読性",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "nullとの==または!=比較を禁止し、パターンマッチングやnull条件演算子などの利用を要求します.");
+        description: "nullとの比較には、言語バージョンと比較対象の型に合った判定方法を使用してください.");
 
     /// <summary>
     /// 文字列比較Culture指定必須ルールの診断定義です。

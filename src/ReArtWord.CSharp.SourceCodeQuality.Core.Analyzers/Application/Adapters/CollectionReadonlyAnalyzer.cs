@@ -70,7 +70,8 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
                 Diagnostic.Create(
                     DiagnosticCatalog.CollectionReadonlyRecommendationRule,
                     variable.Identifier.GetLocation(),
-                    variable.Identifier.ValueText));
+                    variable.Identifier.ValueText,
+                    "readonly"));
         }
     }
 
@@ -101,7 +102,20 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
             Diagnostic.Create(
                 DiagnosticCatalog.CollectionReadonlyRecommendationRule,
                 propertyDeclaration.Identifier.GetLocation(),
-                propertyDeclaration.Identifier.ValueText));
+                propertyDeclaration.Identifier.ValueText,
+                SupportsInit(context.Compilation) ? "get-only または init-only" : "get-only"));
+    }
+
+    /// <summary>
+    /// initアクセサーに必要な構文と型の両方を利用できるか判定します。
+    /// </summary>
+    /// <param name="compilation">解析対象のコンパイルです。</param>
+    /// <returns>initを使用できる場合は <see langword="true" /> を返します。</returns>
+    private static bool SupportsInit(Compilation compilation)
+    {
+        return compilation is CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp9 }
+            && compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.IsExternalInit") is { } marker
+            && compilation.IsSymbolAccessibleWithin(marker, compilation.Assembly);
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 | RAW151 | Error | テストを除く | recordだけを宣言するファイルでは、トップレベルのrecordを1つまでに制限 |
 | RAW152 | Error | テストを除く | class／structと同じファイルに宣言したrecordの、別ファイルからの参照を検出 |
 | RAW160 | Warning | テストを除く | public asyncメソッドがEnumerable系の型を返す場合に、`IAsyncEnumerable` の利用を提案。.NET 6以降が対象 |
-| RAW170 | Warning | テストを除く | コレクションのフィールドにreadonly、プロパティにget-onlyまたはinit-onlyを提案 |
+| RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
 | RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 
@@ -98,7 +98,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 | RAW442 | Error | テストも含む | if／elseの本体に波括弧を要求。else ifは許可し、後続のifの本体を検査 |
 | RAW443 | Error | テストも含む | for文の条件省略、または定数trueの条件を検出 |
 | RAW444 | Error | テストも含む | if／else-if／whileの定数falseの条件を検出 |
-| RAW450 | Error | テストも含む | else-ifが3つ以上続く場合に、switch文またはswitch式を要求 |
+| RAW450 | Error | テストも含む | else-ifが3つ以上続く場合にswitch文への変更を要求。C# 8以降ではswitch式も提案 |
 | RAW451 | Warning | テストも含む | `>`／`>=` を検出し、小さい値を左側に置く比較を提案 |
 | RAW452 | Error | テストも含む | C#ブロックの開始波括弧を次の行に置く |
 | RAW453 | Warning | テストも含む | 条件部に直接記述した文字列リテラル・補間文字列を検出 |
@@ -108,11 +108,14 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 | RAW457 | Error | テストも含む | 同じ行のC#トークン間にある、2つ以上の連続スペースを検出 |
 | RAW458 | Error | テストも含む | 代入・二項演算子・ラムダなどの前後に、同じ行ではスペースを1つ要求 |
 | RAW459 | Error | テストも含む | カンマの直前はスペースなし、同じ行の次の要素との間はスペース1つとする |
-| RAW460 | Error | テストも含む | nullとの `==`／`!=` 比較を検出し、パターンマッチングなどの使用を要求 |
+| RAW460 | Error | テストも含む | nullとの `==`／`!=` 比較を検出し、言語バージョンと比較対象の型に合う判定方法を提案 |
 | RAW461 | Error | テストも含む | 文字列比較に `StringComparison`、`StringComparer`、`CultureInfo` などの比較方法を要求 |
 
 `RAW430` では、メソッド・コンストラクター・プロパティの終端と次のメンバーの間に空行を1行要求します。
 連続する属性リストの間、および最後の属性と宣言の間には空行を置きません。コメントやプリプロセッサー指示の内部は空行として数えません。
+
+`RAW460` は、参照型の `value != null` に対し、C# 7・8では `!(value is null)`、C# 9以降では `value is not null` を提案します。
+C# 7で型パラメーターが参照型と確定しない場合は、`object.ReferenceEquals(value, null)` を使った判定を案内します。
 
 `RAW461` は、参照先に `string.Contains(string, StringComparison)` がある場合に限り、`Contains` に比較方法の指定を要求します。
 .NET Standard 2.0や.NET Frameworkなど、このAPIがない環境では `string.Contains(string)` を診断しません。
@@ -122,7 +125,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 | ID | 既定 | 対象 | 検査内容 |
 | --- | --- | --- | --- |
 | RAW501 | Error | テストを除く | `lock` 文を検出し、用途に応じた排他制御・借用方法の検討を促す。.NET 8以降が対象 |
-| RAW510 | Error | テストを除く | Task／ValueTaskを返すメソッドの最終引数に、既定値付きのCancellationTokenを要求 |
+| RAW510 | Error | テストを除く | Task／ValueTaskを返すメソッドの最終引数に、既定値付きのCancellationTokenを要求。overrideと明示的なインターフェース実装は対象外 |
 | RAW511 | Error | テストを除く | Task／ValueTaskの結果を破棄する処理、awaitしない単独呼出しを検出 |
 | RAW601 | Error | テストを除く | asyncメソッド名に `Async` 接尾辞を要求 |
 | RAW610 | Warning | テストを除く | unsafeを扱うメソッド名に `Unsafe` 接尾辞を提案 |
@@ -133,6 +136,9 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 | RAW615 | Warning | テストを除く | enum名に `E` 接頭辞を提案 |
 | RAW616 | Error | テストを除く | interface名に `I` 接頭辞を要求 |
 | RAW617 | Error | テストを除く | class／struct／interface／record／enum名をPascalCaseに限定 |
+
+`RAW510` は、インターフェースの暗黙実装では引数の追加や並べ替えを求めません。
+末尾に `CancellationToken` がある場合は、実装契約を変えずに指定できる既定値を検査します。
 
 `RAW501` は、共有資源の扱いを見直し、用途に合う排他制御や借用方法を検討するための規則です。
 `System.Threading.Lock` 型を使った `lock` 文も検出します。
