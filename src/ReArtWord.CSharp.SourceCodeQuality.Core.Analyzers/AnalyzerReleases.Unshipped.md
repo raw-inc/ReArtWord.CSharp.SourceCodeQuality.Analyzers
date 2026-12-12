@@ -23,3 +23,4 @@ Rule ID | Category | Severity | Notes
 RAW173 | 設計 | Warning | Union型の宣言と使用を検出し、既定値の扱いが明確な設計を推奨します。
 RAW462 | 可読性 | Warning | 関係パターンの > と >= に対し、小さい値を左に置く比較を提案します。
 RAW463 | 可読性 | Warning | andとorが混在する論理パターンで、括弧のないandのまとまりを検出します。
+RAW464 | 可読性 | Warning | 論理パターンで括弧のネストが2段を超えた箇所を検出します。
