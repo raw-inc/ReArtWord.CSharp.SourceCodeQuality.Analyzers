@@ -69,6 +69,8 @@ internal static class UnityTestCompilation
                 public class Transform : Component { }
                 public class Collider : Component { }
                 public class Collision { }
+                public struct Vector3 { }
+                public static class Debug { public static void Log(object message) { } }
                 public sealed class SerializeField : System.Attribute { }
                 public sealed class SerializeReference : System.Attribute { }
                 public sealed class DictionaryDisplayAttribute : System.Attribute { }

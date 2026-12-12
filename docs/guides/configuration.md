@@ -25,6 +25,7 @@ root = true
 [*.cs]
 dotnet_diagnostic.RAW101.severity = error
 dotnet_diagnostic.RAW173.severity = warning
+dotnet_diagnostic.RAW177.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none
@@ -41,6 +42,7 @@ dotnet_diagnostic.RAW120B.severity = none
 
 既定値は[ルール一覧](../README.md#利用する)の各ページに記載しています。
 フォルダーやファイルを限定したい場合は、`.editorconfig` のセクションを分けてください。
+ボックス化の検査（`RAW177`）は、クラスやレコードに値型への変更を提案する規則とは個別に設定できます。
 既存の `.editorconfig` に追記する場合は、すでにある設定との重複を確認してください。
 
 ## privateフィールドの命名方式を選ぶ
