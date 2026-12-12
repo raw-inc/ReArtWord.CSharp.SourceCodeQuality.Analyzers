@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Diagnostics;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 
@@ -13,39 +13,38 @@ internal static class AsyncCancellationTokenContract
     /// <summary>
     /// CancellationToken契約違反の診断位置を取得します。
     /// </summary>
-    /// <param name="context">解析コンテキストです。</param>
+    /// <param name="method">検査するメソッドです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="location">診断位置です。</param>
     /// <returns>違反がある場合は <see langword="true" /> を返します。</returns>
     public static bool TryGetDiagnosticLocation(
-        SyntaxNodeAnalysisContext context,
+        IMethodSymbol method,
         MethodDeclarationSyntax methodDeclaration,
         out Location? location)
     {
         location = null;
         SeparatedSyntaxList<ParameterSyntax> parameters = methodDeclaration.ParameterList.Parameters;
-        if (parameters.Count == 0)
+        if (method.Parameters.Length > 0 && IsCancellationTokenType(method.Parameters[method.Parameters.Length - 1].Type))
         {
-            location = AsyncContractDiagnosticLocation.GetMissingCancellationTokenLocation(methodDeclaration.ParameterList);
-            return true;
+            return TryGetLastTokenDiagnosticLocation(parameters[parameters.Count - 1], out location);
         }
 
-        ParameterSyntax lastParameter = parameters[parameters.Count - 1];
-        if (context.SemanticModel.GetDeclaredSymbol(lastParameter, context.CancellationToken) is IParameterSymbol lastParameterSymbol
-            && IsCancellationTokenType(lastParameterSymbol.Type))
+        // 末尾の既定値は追加できますが、引数の追加や並べ替えは実装契約を変えてしまいます。
+        if (MethodContract.ImplementsInterfaceMember(method))
         {
-            return TryGetLastTokenDiagnosticLocation(lastParameter, out location);
+            return false;
         }
 
-        int cancellationTokenParameterIndex = FindCancellationTokenParameterIndex(context, parameters);
-        if (cancellationTokenParameterIndex < 0)
+        foreach (IParameterSymbol parameter in method.Parameters)
         {
-            location = AsyncContractDiagnosticLocation.GetMissingCancellationTokenLocation(methodDeclaration.ParameterList);
-            return true;
+            if (IsCancellationTokenType(parameter.Type))
+            {
+                location = AsyncContractDiagnosticLocation.GetCancellationTokenParameterLocation(parameters[parameter.Ordinal]);
+                return true;
+            }
         }
 
-        location = AsyncContractDiagnosticLocation.GetCancellationTokenParameterLocation(
-            parameters[cancellationTokenParameterIndex]);
+        location = AsyncContractDiagnosticLocation.GetMissingCancellationTokenLocation(methodDeclaration.ParameterList);
         return true;
     }
 
@@ -91,32 +90,5 @@ internal static class AsyncCancellationTokenContract
         }
 
         return parameter.Default?.Value is DefaultExpressionSyntax;
-    }
-
-    /// <summary>
-    /// CancellationTokenパラメータの位置を取得します。
-    /// </summary>
-    /// <param name="context">解析コンテキストです。</param>
-    /// <param name="parameters">パラメータ一覧です。</param>
-    /// <returns>CancellationTokenパラメータのインデックスです。存在しない場合は -1 を返します。</returns>
-    private static int FindCancellationTokenParameterIndex(
-        SyntaxNodeAnalysisContext context,
-        SeparatedSyntaxList<ParameterSyntax> parameters)
-    {
-        for (int index = 0; index < parameters.Count; index++)
-        {
-            ParameterSyntax parameter = parameters[index];
-            if (context.SemanticModel.GetDeclaredSymbol(parameter, context.CancellationToken) is not IParameterSymbol parameterSymbol)
-            {
-                continue;
-            }
-
-            if (IsCancellationTokenType(parameterSymbol.Type))
-            {
-                return index;
-            }
-        }
-
-        return -1;
     }
 }

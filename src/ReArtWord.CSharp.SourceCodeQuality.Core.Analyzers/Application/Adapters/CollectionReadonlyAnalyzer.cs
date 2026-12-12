@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Unity;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
@@ -32,7 +33,14 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(AnalyzeFieldDeclaration, SyntaxKind.FieldDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            UnitySymbols? unity = UnitySymbols.TryCreate(start.Compilation, start.Options, start.CancellationToken);
+            UnityCollectionSerialization? serialization = unity is null ? null : new(start.Compilation, unity);
+            start.RegisterSyntaxNodeAction(
+                node => AnalyzeFieldDeclaration(node, serialization),
+                SyntaxKind.FieldDeclaration);
+        });
         context.RegisterSyntaxNodeAction(AnalyzePropertyDeclaration, SyntaxKind.PropertyDeclaration);
     }
 
@@ -40,7 +48,8 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
     /// フィールド宣言を解析します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
-    private static void AnalyzeFieldDeclaration(SyntaxNodeAnalysisContext context)
+    /// <param name="serialization">Unityを指定した場合に使用するシリアライズ判定です。</param>
+    private static void AnalyzeFieldDeclaration(SyntaxNodeAnalysisContext context, UnityCollectionSerialization? serialization)
     {
         if (context.Node is not FieldDeclarationSyntax fieldDeclaration)
         {
@@ -66,11 +75,19 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
 
         foreach (VariableDeclaratorSyntax variable in fieldDeclaration.Declaration.Variables)
         {
+            if (serialization is not null
+                && context.SemanticModel.GetDeclaredSymbol(variable, context.CancellationToken) is IFieldSymbol field
+                && serialization.IsSerialized(field))
+            {
+                continue;
+            }
+
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.CollectionReadonlyRecommendationRule,
                     variable.Identifier.GetLocation(),
-                    variable.Identifier.ValueText));
+                    variable.Identifier.ValueText,
+                    "readonly"));
         }
     }
 
@@ -101,7 +118,20 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
             Diagnostic.Create(
                 DiagnosticCatalog.CollectionReadonlyRecommendationRule,
                 propertyDeclaration.Identifier.GetLocation(),
-                propertyDeclaration.Identifier.ValueText));
+                propertyDeclaration.Identifier.ValueText,
+                SupportsInit(context.Compilation) ? "get-only または init-only" : "get-only"));
+    }
+
+    /// <summary>
+    /// initアクセサーに必要な構文と型の両方を利用できるか判定します。
+    /// </summary>
+    /// <param name="compilation">解析対象のコンパイルです。</param>
+    /// <returns>initを使用できる場合は <see langword="true" /> を返します。</returns>
+    private static bool SupportsInit(Compilation compilation)
+    {
+        return compilation is CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp9 }
+            && compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.IsExternalInit") is { } marker
+            && compilation.IsSymbolAccessibleWithin(marker, compilation.Assembly);
     }
 
     /// <summary>

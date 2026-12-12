@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,12 +19,8 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
 {
-    private static readonly Regex NoWarnValueRegex = new(
-        "<NoWarn[^>]*>(?<value>.*?)</NoWarn>",
-        RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
     private static readonly Regex TokenRegex = new(
-        "(?<token>\\$\\([^)]+\\)|[A-Za-z]{1,}[0-9]{3,4}[A-Za-z]?)",
+        @"\$\([^)]+\)|[A-Za-z]+[0-9]{3,4}[A-Za-z]?",
         RegexOptions.Compiled);
 
     private static readonly string[] DefaultAllowedNoWarnCodes =
@@ -81,24 +79,18 @@ public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            string content = sourceText.ToString();
-            foreach (NoWarnToken token in ExtractNoWarnTokens(content))
+            foreach (Match token in ExtractNoWarnTokens(sourceText, context.CancellationToken))
             {
-                if (token.Code.StartsWith("$(", StringComparison.Ordinal))
+                if (allowedNoWarnCodes.Contains(token.Value))
                 {
                     continue;
                 }
 
-                if (allowedNoWarnCodes.Contains(token.Code))
-                {
-                    continue;
-                }
-
-                Location location = CreateLocation(additionalFile.Path, sourceText, token.Start, token.Length);
+                Location location = CreateLocation(additionalFile.Path, sourceText, token.Index, token.Length);
                 Diagnostic diagnostic = Diagnostic.Create(
                     DiagnosticCatalog.NoWarnGovernanceRule,
                     location,
-                    token.Code);
+                    token.Value);
 
                 context.ReportDiagnostic(diagnostic);
             }
@@ -156,33 +148,44 @@ public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// NoWarn要素からトークンを抽出します。
+    /// NoWarn要素のテキストから診断IDを抽出します。
     /// </summary>
-    /// <param name="content">設定ファイル内容です。</param>
-    /// <returns>抽出トークン列です。</returns>
-    private static IEnumerable<NoWarnToken> ExtractNoWarnTokens(string content)
+    /// <param name="sourceText">設定ファイルの内容です。</param>
+    /// <param name="cancellationToken">キャンセルトークンです。</param>
+    /// <returns>元のファイル上の位置を含む診断IDの一致結果です。</returns>
+    private static IEnumerable<Match> ExtractNoWarnTokens(SourceText sourceText, CancellationToken cancellationToken)
     {
-        foreach (Match noWarnMatch in NoWarnValueRegex.Matches(content))
+        string content = sourceText.ToString();
+        XDocument? document = AnalyzerConfigurationReader.ReadConfigurationDocument(content, LoadOptions.SetLineInfo);
+        if (document is null)
         {
-            Group valueGroup = noWarnMatch.Groups["value"];
-            string value = valueGroup.Value;
+            yield break;
+        }
 
-            foreach (Match tokenMatch in TokenRegex.Matches(value))
+        foreach (XElement element in document.Descendants())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!element.Name.LocalName.Equals("NoWarn", StringComparison.OrdinalIgnoreCase))
             {
-                string code = tokenMatch.Groups["token"].Value.Trim();
-                if (code.Length == 0)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                if (!code.StartsWith("$(", StringComparison.Ordinal)
-                    && !DiagnosticIdPolicy.IsValidDiagnosticId(code))
-                {
-                    continue;
-                }
+            foreach (XText text in element.Nodes().OfType<XText>())
+            {
+                // XMLの読み込みで改行や文字参照の長さが変わるため、元の文字列をノードごとに検査します。
+                IXmlLineInfo position = text;
+                int start = sourceText.Lines[position.LineNumber - 1].Start + position.LinePosition - 1;
+                int end = text is XCData
+                    ? content.IndexOf("]]>", start, StringComparison.Ordinal)
+                    : content.IndexOf('<', start);
 
-                int start = valueGroup.Index + tokenMatch.Index;
-                yield return new NoWarnToken(code, start, tokenMatch.Length);
+                for (Match token = TokenRegex.Match(content, start, end - start); token.Success; token = token.NextMatch())
+                {
+                    if (DiagnosticIdPolicy.IsValidDiagnosticId(token.Value))
+                    {
+                        yield return token;
+                    }
+                }
             }
         }
     }
@@ -293,39 +296,5 @@ public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
     private static bool IsJustificationArgument(AttributeArgumentSyntax argument)
     {
         return argument.NameEquals?.Name.Identifier.Text.Equals("Justification", StringComparison.Ordinal) == true;
-    }
-
-    /// <summary>
-    /// NoWarnトークン保持用の値型です。
-    /// </summary>
-    private readonly struct NoWarnToken
-    {
-        /// <summary>
-        /// NoWarnトークンを初期化します。
-        /// </summary>
-        /// <param name="code">診断IDです。</param>
-        /// <param name="start">開始位置です。</param>
-        /// <param name="length">文字長です。</param>
-        public NoWarnToken(string code, int start, int length)
-        {
-            Code = code;
-            Start = start;
-            Length = length;
-        }
-
-        /// <summary>
-        /// 診断IDを取得します。
-        /// </summary>
-        public string Code { get; }
-
-        /// <summary>
-        /// 開始位置を取得します。
-        /// </summary>
-        public int Start { get; }
-
-        /// <summary>
-        /// 文字長を取得します。
-        /// </summary>
-        public int Length { get; }
     }
 }

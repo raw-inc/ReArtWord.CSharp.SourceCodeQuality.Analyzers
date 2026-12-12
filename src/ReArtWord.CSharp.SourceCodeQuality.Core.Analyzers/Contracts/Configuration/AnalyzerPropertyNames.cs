@@ -6,6 +6,11 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Configurat
 internal static class AnalyzerPropertyNames
 {
     /// <summary>
+    /// 解析対象の環境を指定するプロパティ名です。
+    /// </summary>
+    public const string TargetArchitecture = "TargetArchitecture";
+
+    /// <summary>
     /// RAW101のクラス行数上限プロパティ名です。
     /// </summary>
     public const string Raw101MaxClassLineCount = "RAW101MaxClassLineCount";
@@ -19,6 +24,11 @@ internal static class AnalyzerPropertyNames
     /// RAW455の三項演算子条件数上限プロパティ名です。
     /// </summary>
     public const string Raw455TernaryConditionCountThreshold = "RAW455TernaryConditionCountThreshold";
+
+    /// <summary>
+    /// RAW456で全角1文字を半角何文字分として扱うかを指定するプロパティ名です。
+    /// </summary>
+    public const string Raw456FullWidthCharacterWidth = "RAW456FullWidthCharacterWidth";
 
     /// <summary>
     /// RAW301のNoWarn許可IDリストプロパティ名です。

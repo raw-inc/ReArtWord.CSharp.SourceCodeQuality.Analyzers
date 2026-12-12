@@ -10,7 +10,9 @@
 | privateフィールドの命名方式 | `.editorconfig` の `RAW120A`／`RAW120B` |
 | XMLコメントをコンパイラーに解析させる設定 | `.props`／`.csproj` の `GenerateDocumentationFile` |
 | クラスの行数、partial宣言数、三項演算子の条件数 | `Directory.Build.props` または `.csproj` |
+| 三項演算子の整列に使う全角文字の幅 | `Directory.Build.props` または `.csproj` の `RAW456FullWidthCharacterWidth` |
 | `NoWarn` に指定できる診断ID | `Directory.Build.props` または `.csproj` |
+| Unity向けの判定 | `Directory.Build.props` または `.csproj` の `TargetArchitecture` |
 | 特定の宣言でのみ必要な例外 | 理由を記載した `SuppressMessage` |
 
 ## 診断の重大度を指定する
@@ -22,6 +24,7 @@ root = true
 
 [*.cs]
 dotnet_diagnostic.RAW101.severity = error
+dotnet_diagnostic.RAW173.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none
@@ -71,6 +74,7 @@ dotnet_diagnostic.RAW120B.severity = error
     <RAW101MaxClassLineCount>350</RAW101MaxClassLineCount>
     <RAW130MaxPartialClassDeclarationCount>4</RAW130MaxPartialClassDeclarationCount>
     <RAW455TernaryConditionCountThreshold>5</RAW455TernaryConditionCountThreshold>
+    <RAW456FullWidthCharacterWidth>2</RAW456FullWidthCharacterWidth>
     <RAW301AllowedNoWarnIds>CS1591;CA1707</RAW301AllowedNoWarnIds>
   </PropertyGroup>
   <ItemGroup>
@@ -85,16 +89,62 @@ dotnet_diagnostic.RAW120B.severity = error
 | `RAW101MaxClassLineCount` | `350` | 1クラスに許容する行数 |
 | `RAW130MaxPartialClassDeclarationCount` | `4` | 同じ型の手書きpartial class宣言数の上限 |
 | `RAW455TernaryConditionCountThreshold` | `5` | 三項演算子の条件数がこの値以上になると診断 |
+| `RAW456FullWidthCharacterWidth` | `2` | 全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
 | `RAW301AllowedNoWarnIds` | `CS1591;CA1707` | `NoWarn` に指定できる診断ID。セミコロン区切り |
 
 独自設定は、`AdditionalFiles` に登録した `.props` と `.csproj` のプロパティ要素から読み取ります。
 設定ファイルにはDTDを含まない正しいXMLを使用してください。
 共通の `.props` とプロジェクト別の `.csproj` の両方に有効な数値がある場合は、`.csproj` の値を優先します。
-`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。数値には正の整数を指定してください。
+`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。行数・宣言数・条件数には正の整数を指定してください。
 
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
 `RAW301AllowedNoWarnIds` は、既定の許可IDと各ファイルに記述したIDを合わせて使用します。
+
+## 三項演算子の整列に使う文字幅
+
+全角1文字を半角1.5文字分として扱う場合は、`PropertyGroup` に次の設定を追加してください。小数点には `.` を使います。
+
+```xml
+<RAW456FullWidthCharacterWidth>1.5</RAW456FullWidthCharacterWidth>
+```
+
+`RAW456` は行頭から各記号の直前までの幅を合計し、最後に1回だけ端数を切り上げます。
+設定値が `1.5` なら全角1文字は2桁、2文字は3桁、3文字は5桁です。
+Unicode 17.0の東アジアの文字幅がWideまたはFullwidthの文字に設定値を適用し、それ以外は1文字1桁として数えます。
+
+## Unity向けに設定する
+
+`TargetArchitecture` は、Coreの各規則がコンパイルごとに参照する設定です。指定は任意です。
+
+| 値 | 動作 |
+| --- | --- |
+| `Default`（既定） | 各規則の通常の判定を使用 |
+| `Unity` | 対象フレームワークや定義シンボルにかかわらず、解析対象をUnityとして扱う |
+
+値の前後の空白は無視し、大文字と小文字は区別しません。
+`Unity` を指定しても、一般のC#コードに対する検査や診断の重大度は変わりません。
+
+Unityプロジェクトのルートに、次の `Directory.Build.props` を置いてください。
+既存のファイルがある場合は、`PropertyGroup` に `TargetArchitecture` を追加してください。
+
+```xml
+<Project>
+  <PropertyGroup>
+    <TargetArchitecture>Unity</TargetArchitecture>
+  </PropertyGroup>
+</Project>
+```
+
+Unityでスクリプトをコンパイルする場合は、生成された `.csproj` を編集せず、`Assets/csc.rsp` に次の行を追加してください。
+
+```text
+-additionalfile:Directory.Build.props
+```
+
+MSBuildを使う場合は、[上の例](#行数などの上限を変更する)と同じように `.props` と `.csproj` を `AdditionalFiles` に登録してください。
+`.csproj` の値を優先し、未指定、空欄、未定義の値なら `.props` の値を使います。どちらにも有効な値がなければ `Default` になります。
+共通設定が `Unity` でも、個別の `.csproj` で `<TargetArchitecture>Default</TargetArchitecture>` と指定すれば通常の判定に戻せます。
 
 ## 特定の宣言だけを例外にする
 
