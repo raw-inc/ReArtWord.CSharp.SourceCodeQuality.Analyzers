@@ -259,7 +259,7 @@ internal static class AnalyzerConfigurationReader
                 continue;
             }
 
-            XDocument? document = ReadConfigurationDocument(text);
+            XDocument? document = ReadConfigurationDocument(text.ToString());
             if (document is null)
             {
                 continue;
@@ -287,9 +287,10 @@ internal static class AnalyzerConfigurationReader
     /// <summary>
     /// コメントを除外して設定ファイルのXMLを読み込みます。
     /// </summary>
-    /// <param name="text">設定ファイルの内容です。</param>
+    /// <param name="content">設定ファイルの内容です。</param>
+    /// <param name="options">診断位置を取得する場合は <see cref="LoadOptions.SetLineInfo" /> を指定します。</param>
     /// <returns>読み込んだ文書です。XMLが不正な場合は <see langword="null" /> を返します。</returns>
-    private static XDocument? ReadConfigurationDocument(SourceText text)
+    public static XDocument? ReadConfigurationDocument(string content, LoadOptions options = LoadOptions.None)
     {
         XmlReaderSettings settings = new()
         {
@@ -300,9 +301,9 @@ internal static class AnalyzerConfigurationReader
 
         try
         {
-            using StringReader contentReader = new(text.ToString());
+            using StringReader contentReader = new(content);
             using XmlReader reader = XmlReader.Create(contentReader, settings);
-            return XDocument.Load(reader);
+            return XDocument.Load(reader, options);
         }
         catch (XmlException)
         {
