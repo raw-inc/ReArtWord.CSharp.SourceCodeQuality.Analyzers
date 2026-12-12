@@ -1,5 +1,7 @@
 ; 次のリリースで追加・変更・削除する診断規則。
 ; 独自設定: TargetArchitecture（Default／Unity）でコンパイルごとに解析対象を指定できます。
+; RAW170・RAW460: Unity指定時は、Unityが保存するフィールドとUnityEngine.Objectの演算子によるnull比較を除外します。
+; RAW601・RAW610・RAW611: インターフェース実装とoverrideを除外し、Unity指定時はUnityのメッセージも除外します。
 ; RAW501: タイトルとメッセージを、用途に応じた排他制御・借用方法の検討を促す表現に揃え、特定APIを必須としない案内と例示に統一します。
 ; RAW111: static classを検査対象から除外します。
 ; RAW442: 波括弧付きのelse ifを許可し、各分岐の本体で波括弧を省略した場合に検出します。

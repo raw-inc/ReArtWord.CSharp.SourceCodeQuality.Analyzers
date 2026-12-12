@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Unity;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
@@ -35,14 +36,19 @@ public sealed class MethodNamingSuffixAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(AnalyzeMethodDeclaration, SyntaxKind.MethodDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            UnitySymbols? unity = UnitySymbols.TryCreate(start.Compilation, start.Options, start.CancellationToken);
+            start.RegisterSyntaxNodeAction(node => AnalyzeMethodDeclaration(node, unity), SyntaxKind.MethodDeclaration);
+        });
     }
 
     /// <summary>
     /// メソッド宣言を解析します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
-    private static void AnalyzeMethodDeclaration(SyntaxNodeAnalysisContext context)
+    /// <param name="unity">Unityを指定した場合の型情報です。</param>
+    private static void AnalyzeMethodDeclaration(SyntaxNodeAnalysisContext context, UnitySymbols? unity)
     {
         if (context.Node is not MethodDeclarationSyntax methodDeclaration)
         {
@@ -58,37 +64,26 @@ public sealed class MethodNamingSuffixAnalyzer : DiagnosticAnalyzer
         bool isAsyncMethod = methodDeclaration.Modifiers.Any(static modifier => modifier.IsKind(SyntaxKind.AsyncKeyword));
         bool isUnsafeTarget = IsUnsafeTargetMethod(methodDeclaration);
 
-        if (isAsyncMethod && isUnsafeTarget)
+        DiagnosticDescriptor? rule = (isAsyncMethod, isUnsafeTarget) switch
         {
-            if (!methodName.EndsWith("UnsafeAsync", StringComparison.Ordinal))
-            {
-                context.ReportDiagnostic(
-                    Diagnostic.Create(
-                        DiagnosticCatalog.UnsafeAsyncMethodSuffixRule,
-                        methodDeclaration.Identifier.GetLocation(),
-                        methodName));
-            }
-
+            (true, true) when !methodName.EndsWith("UnsafeAsync", StringComparison.Ordinal) => DiagnosticCatalog.UnsafeAsyncMethodSuffixRule,
+            (true, false) when !methodName.EndsWith("Async", StringComparison.Ordinal) => DiagnosticCatalog.AsyncMethodSuffixRule,
+            (false, true) when !methodName.EndsWith("Unsafe", StringComparison.Ordinal) => DiagnosticCatalog.UnsafeMethodSuffixRule,
+            _ => null,
+        };
+        if (rule is null)
+        {
             return;
         }
 
-        if (isAsyncMethod && !methodName.EndsWith("Async", StringComparison.Ordinal))
+        if (context.SemanticModel.GetDeclaredSymbol(methodDeclaration, context.CancellationToken) is IMethodSymbol method
+            && (method.IsOverride || MethodContract.ImplementsInterfaceMember(method)
+                || (unity is not null && UnityMessage.IsCallback(method, unity))))
         {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.AsyncMethodSuffixRule,
-                    methodDeclaration.Identifier.GetLocation(),
-                    methodName));
+            return;
         }
 
-        if (isUnsafeTarget && !methodName.EndsWith("Unsafe", StringComparison.Ordinal))
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.UnsafeMethodSuffixRule,
-                    methodDeclaration.Identifier.GetLocation(),
-                    methodName));
-        }
+        context.ReportDiagnostic(Diagnostic.Create(rule, methodDeclaration.Identifier.GetLocation(), methodName));
     }
 
     /// <summary>
