@@ -54,6 +54,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
 | RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
+| RAW175 | Warning | テストを除く | 小さな不変のレコードクラスに `readonly record struct` を提案（C# 10以降） |
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -104,6 +105,22 @@ Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` �
 
 変更前に、コピーの負荷やボックス化、`default` で全フィールドが既定値になったときの動作を確認してください。
 Unity以外で値による等値性が必要な場合は、言語と参照環境が対応していれば `readonly record struct` も選択肢です。
+
+`RAW175` は、`internal` または `private` の `sealed record` と `sealed record class` が対象です。
+例えば `internal sealed record Position(float X, float Y);` は次のように変更できます。
+
+```csharp
+internal readonly record struct Position(float X, float Y);
+```
+
+位置指定のプロパティを初期化後に書き換えられないよう、`readonly` を付けます。
+[推定サイズの上限](../guides/configuration.md#行数などの上限を変更する)は `RAW174MaxEstimatedStructSize`（既定16バイト）です。
+通常のクラスに対する提案と別に、[`.editorconfig`](../guides/configuration.md#診断の重大度を指定する) で `dotnet_diagnostic.RAW175.severity = none` と指定すれば、この規則だけを無効にできます。
+`System.Runtime.CompilerServices.IsExternalInit` を参照できない場合や、独自の等値性・コピー処理がある場合は提案しません。
+
+値型にすると代入時にデータがコピーされ、配列の各要素は `null` ではなく `default(Position)` で初期化されます。
+Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` の参照先など、保存形式に影響する型を除外します。
+保存対象外の一時データでも、C# 9以前の環境では `record struct` を提案しません。
 
 ## XMLコメント
 
