@@ -6,6 +6,11 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Configurat
 internal static class AnalyzerPropertyNames
 {
     /// <summary>
+    /// 解析対象の環境を指定するプロパティ名です。
+    /// </summary>
+    public const string TargetArchitecture = "TargetArchitecture";
+
+    /// <summary>
     /// RAW101のクラス行数上限プロパティ名です。
     /// </summary>
     public const string Raw101MaxClassLineCount = "RAW101MaxClassLineCount";

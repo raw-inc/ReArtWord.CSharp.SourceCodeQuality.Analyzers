@@ -46,6 +46,29 @@ public sealed class RAW460NullAndStringComparisonAnalyzerTests
         Assert.DoesNotContain(diagnostics, static diagnostic => diagnostic.Id == "RAW460");
     }
 
+    /// <summary>
+    /// Unityを指定しても通常のオブジェクトのnull比較を検査します。
+    /// </summary>
+    /// <returns>検証処理です。</returns>
+    [Fact]
+    public async Task RAW460_Unity指定時も通常のオブジェクトのnull比較を検出する()
+    {
+        string source = DiagnosticLocationAssert.RemoveMarker(
+            "public sealed class Target { public bool Run(object value) => value /*診断位置*/== null; }",
+            out int start);
+        Dictionary<string, string> files = new()
+        {
+            ["/repo/Directory.Build.props"] = "<Project><PropertyGroup><TargetArchitecture>Unity</TargetArchitecture></PropertyGroup></Project>",
+        };
+
+        IReadOnlyCollection<Diagnostic> diagnostics = await AnalyzerTestHelper.AnalyzeAsync(
+            source, new NullAndStringComparisonAnalyzer(), "/repo/src/Target.cs", "App", files);
+
+        Diagnostic diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        DiagnosticLocationAssert.ContainsAt(diagnostics, "RAW460", source, start, "==");
+    }
+
     [Fact]
     public async Task RAW461_文字列演算子比較と比較方法なしAPIを検出する()
     {

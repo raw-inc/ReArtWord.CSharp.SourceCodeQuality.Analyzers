@@ -11,6 +11,7 @@
 | XMLコメントをコンパイラーに解析させる設定 | `.props`／`.csproj` の `GenerateDocumentationFile` |
 | クラスの行数、partial宣言数、三項演算子の条件数 | `Directory.Build.props` または `.csproj` |
 | `NoWarn` に指定できる診断ID | `Directory.Build.props` または `.csproj` |
+| Unity向けの判定 | `Directory.Build.props` または `.csproj` の `TargetArchitecture` |
 | 特定の宣言でのみ必要な例外 | 理由を記載した `SuppressMessage` |
 
 ## 診断の重大度を指定する
@@ -96,6 +97,39 @@ XMLコメント（`<!-- -->`）内の設定は無視します。XMLが不正な�
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
 `RAW301AllowedNoWarnIds` は、既定の許可IDと各ファイルに記述したIDを合わせて使用します。
+
+## Unity向けに設定する
+
+`TargetArchitecture` は、Coreの各規則がコンパイルごとに参照する設定です。指定は任意です。
+
+| 値 | 動作 |
+| --- | --- |
+| `Default`（既定） | 各規則の通常の判定を使用 |
+| `Unity` | 対象フレームワークや定義シンボルにかかわらず、解析対象をUnityとして扱う |
+
+値の前後の空白は無視し、大文字と小文字は区別しません。
+`Unity` を指定しても、一般のC#コードに対する検査や診断の重大度は変わりません。
+
+Unityプロジェクトのルートに、次の `Directory.Build.props` を置いてください。
+既存のファイルがある場合は、`PropertyGroup` に `TargetArchitecture` を追加してください。
+
+```xml
+<Project>
+  <PropertyGroup>
+    <TargetArchitecture>Unity</TargetArchitecture>
+  </PropertyGroup>
+</Project>
+```
+
+Unityでスクリプトをコンパイルする場合は、生成された `.csproj` を編集せず、`Assets/csc.rsp` に次の行を追加してください。
+
+```text
+-additionalfile:Directory.Build.props
+```
+
+MSBuildを使う場合は、[上の例](#行数などの上限を変更する)と同じように `.props` と `.csproj` を `AdditionalFiles` に登録してください。
+`.csproj` の値を優先し、未指定、空欄、未定義の値なら `.props` の値を使います。どちらにも有効な値がなければ `Default` になります。
+共通設定が `Unity` でも、個別の `.csproj` で `<TargetArchitecture>Default</TargetArchitecture>` と指定すれば通常の判定に戻せます。
 
 ## 特定の宣言だけを例外にする
 
