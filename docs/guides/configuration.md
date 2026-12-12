@@ -73,6 +73,7 @@ dotnet_diagnostic.RAW120B.severity = error
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RAW101MaxClassLineCount>350</RAW101MaxClassLineCount>
     <RAW130MaxPartialClassDeclarationCount>4</RAW130MaxPartialClassDeclarationCount>
+    <RAW174MaxEstimatedStructSize>16</RAW174MaxEstimatedStructSize>
     <RAW455TernaryConditionCountThreshold>5</RAW455TernaryConditionCountThreshold>
     <RAW456FullWidthCharacterWidth>2</RAW456FullWidthCharacterWidth>
     <RAW301AllowedNoWarnIds>CS1591;CA1707</RAW301AllowedNoWarnIds>
@@ -88,6 +89,7 @@ dotnet_diagnostic.RAW120B.severity = error
 | --- | --- | --- |
 | `RAW101MaxClassLineCount` | `350` | 1クラスに許容する行数 |
 | `RAW130MaxPartialClassDeclarationCount` | `4` | 同じ型の手書きpartial class宣言数の上限 |
+| `RAW174MaxEstimatedStructSize` | `16` | 値型への変更を提案する場合の推定サイズの上限（バイト単位の正の整数） |
 | `RAW455TernaryConditionCountThreshold` | `5` | 三項演算子の条件数がこの値以上になると診断 |
 | `RAW456FullWidthCharacterWidth` | `2` | 全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
 | `RAW301AllowedNoWarnIds` | `CS1591;CA1707` | `NoWarn` に指定できる診断ID。セミコロン区切り |
@@ -101,6 +103,10 @@ XMLコメント（`<!-- -->`）内の設定は無視します。XMLが不正な�
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
 `RAW301AllowedNoWarnIds` は、既定の許可IDと各ファイルに記述したIDを合わせて使用します。
+
+値型のサイズは、インスタンスフィールドの配置と境界を揃えるための空き領域を含めて見積もります。
+参照型は参照先の大きさを含めず、x86・ARMでは4バイト、x64・ARM64・Any CPUでは8バイトとして計算します。
+上限と同じ大きさの型も候補です。大きさを見積もれない場合は提案しません。
 
 ## 三項演算子の整列に使う文字幅
 
