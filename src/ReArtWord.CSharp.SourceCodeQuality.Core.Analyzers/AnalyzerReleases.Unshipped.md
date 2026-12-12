@@ -6,6 +6,7 @@
 ; RAW111: static classを検査対象から除外します。
 ; RAW442: 波括弧付きのelse ifを許可し、各分岐の本体で波括弧を省略した場合に検出します。
 ; RAW101・RAW130・RAW455: XMLコメント内の上限値を無視します。
+; RAW456: 全角文字の表示幅を考慮して三項演算子の桁を比較します。RAW456FullWidthCharacterWidthの既定値は2です。
 ; RAW301: XMLコメント内のRAW301AllowedNoWarnIdsを許可IDへ追加しません。
 ; RAW301: XMLコメント内のNoWarn要素や診断IDを検査対象から除外します。
 ; 独自設定はXMLとして読み取り、XMLが不正なファイルやDTDを含むファイルを無視します。
