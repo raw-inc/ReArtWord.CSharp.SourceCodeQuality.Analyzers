@@ -83,7 +83,12 @@ internal static class AnalyzerTestHelper
             .Select(path => MetadataReference.CreateFromFile(path));
     }
 
-    private static AnalyzerOptions CreateAnalyzerOptions(IReadOnlyDictionary<string, string>? additionalFiles)
+    /// <summary>
+    /// コンパイルに渡す追加ファイルからアナライザーオプションを作成します。
+    /// </summary>
+    /// <param name="additionalFiles">ファイルパスと内容の組み合わせです。</param>
+    /// <returns>作成したアナライザーオプションです。</returns>
+    internal static AnalyzerOptions CreateAnalyzerOptions(IReadOnlyDictionary<string, string>? additionalFiles)
     {
         if (additionalFiles is null || additionalFiles.Count == 0)
         {

@@ -14,6 +14,25 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Configur
 internal static class AnalyzerConfigurationReader
 {
     /// <summary>
+    /// コンパイルの解析対象を、プロジェクト設定、共通設定、既定値の順に決定します。
+    /// </summary>
+    /// <param name="options">コンパイルのアナライザーオプションです。</param>
+    /// <param name="cancellationToken">キャンセルトークンです。</param>
+    /// <returns>各規則で使う解析対象です。</returns>
+    public static TargetArchitecture GetTargetArchitecture(AnalyzerOptions options, CancellationToken cancellationToken)
+    {
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        const string propertyName = AnalyzerPropertyNames.TargetArchitecture;
+        return TargetArchitecturePolicy.Parse(GetLastPropertyValue(options, ".csproj", propertyName, cancellationToken))
+            ?? TargetArchitecturePolicy.Parse(GetLastPropertyValue(options, ".props", propertyName, cancellationToken))
+            ?? TargetArchitecture.Default;
+    }
+
+    /// <summary>
     /// RAW101の行数上限を取得します。
     /// </summary>
     /// <param name="options">Analyzerオプションです。</param>
