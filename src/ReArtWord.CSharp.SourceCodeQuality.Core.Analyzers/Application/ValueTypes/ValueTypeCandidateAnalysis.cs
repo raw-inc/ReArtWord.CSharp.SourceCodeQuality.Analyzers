@@ -47,8 +47,9 @@ internal sealed class ValueTypeCandidateAnalysis
         context.RegisterSymbolAction(analysis.CollectType, SymbolKind.NamedType);
         context.RegisterOperationAction(analysis.CheckUse, OperationKind.Conversion, OperationKind.Lock,
             OperationKind.Binary, OperationKind.IsPattern, OperationKind.Coalesce, OperationKind.ConditionalAccess,
-            OperationKind.DefaultValue, OperationKind.Invocation);
+            OperationKind.CoalesceAssignment, OperationKind.DefaultValue, OperationKind.Invocation);
         context.RegisterSyntaxNodeAction(analysis.CheckNullableType, SyntaxKind.NullableType);
+        context.RegisterSyntaxNodeAction(analysis.CheckGenericType, SyntaxKind.GenericName);
         context.RegisterCompilationEndAction(end => analysis.Report(end, descriptor));
     }
 
@@ -86,6 +87,31 @@ internal sealed class ValueTypeCandidateAnalysis
     }
 
     /// <summary>
+    /// 参照型制約のある型引数や、参照による等値性を使うキーの型を確認します。
+    /// </summary>
+    private void CheckGenericType(SyntaxNodeAnalysisContext context)
+    {
+        if (context.SemanticModel.GetSymbolInfo(context.Node, context.CancellationToken).Symbol is not INamedTypeSymbol type)
+        {
+            return;
+        }
+
+        for (int i = 0; i < type.TypeArguments.Length; i++)
+        {
+            if (type.TypeParameters[i].HasReferenceTypeConstraint)
+            {
+                Exclude(type.TypeArguments[i]);
+            }
+        }
+
+        if (!records && !type.TypeArguments.IsEmpty && type.Name is "Dictionary" or "HashSet" or "IDictionary" or "ISet"
+            && type.ContainingNamespace.ToDisplayString() == "System.Collections.Generic")
+        {
+            Exclude(type.TypeArguments[0]);
+        }
+    }
+
+    /// <summary>
     /// 参照比較、null判定、ロック、ボックス化につながる変換を除外します。
     /// </summary>
     private void CheckUse(OperationAnalysisContext context)
@@ -94,7 +120,7 @@ internal sealed class ValueTypeCandidateAnalysis
         {
             case IConversionOperation conversion:
                 if (conversion.Operand.ConstantValue is { HasValue: true, Value: null }
-                    || conversion.IsTryCast || conversion.Operand.Type?.IsReferenceType == false)
+                    || conversion.IsTryCast || conversion.Operand.Type?.IsValueType == true)
                 {
                     Exclude(conversion.Type);
                 }
@@ -124,11 +150,17 @@ internal sealed class ValueTypeCandidateAnalysis
             case ICoalesceOperation coalesce:
                 Exclude(coalesce.Value.Type);
                 break;
+            case ICoalesceAssignmentOperation assignment:
+                Exclude(assignment.Target.Type);
+                break;
             case IConditionalAccessOperation access:
                 Exclude(access.Operation.Type);
                 break;
             case IDefaultValueOperation value:
                 Exclude(value.Type);
+                break;
+            case IInvocationOperation { TargetMethod.Name: "GetHashCode" or "Equals" } equality when !records:
+                Exclude(equality.Instance?.Type);
                 break;
             case IInvocationOperation { TargetMethod.IsGenericMethod: true } call:
                 IMethodSymbol method = call.TargetMethod;

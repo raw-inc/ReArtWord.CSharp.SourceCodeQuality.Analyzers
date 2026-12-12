@@ -26,6 +26,11 @@ internal static class ValueTypeCandidate
         {
             if (member.IsStatic)
             {
+                if (member is IMethodSymbol { IsImplicitlyDeclared: false, MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion })
+                {
+                    return false;
+                }
+
                 continue;
             }
 
@@ -66,9 +71,13 @@ internal static class ValueTypeCandidate
     /// 変更通知、列挙状態、リソース管理を伴う契約を判定します。
     /// </summary>
     private static bool RequiresIdentity(INamedTypeSymbol contract) =>
-        contract.OriginalDefinition.ToDisplayString() is "System.IDisposable" or "System.IAsyncDisposable"
-            or "System.ComponentModel.INotifyPropertyChanged" or "System.ComponentModel.INotifyPropertyChanging"
-            or "System.Collections.IEnumerable" or "System.Collections.IEnumerator";
+        contract.Name switch
+        {
+            "IDisposable" or "IAsyncDisposable" => contract.ContainingNamespace.ToDisplayString() == "System",
+            "INotifyPropertyChanged" or "INotifyPropertyChanging" => contract.ContainingNamespace.ToDisplayString() == "System.ComponentModel",
+            "IEnumerable" or "IEnumerator" => contract.ContainingNamespace.ToDisplayString() == "System.Collections",
+            _ => false,
+        };
 
     /// <summary>
     /// 読み取り専用の参照でも、コレクションなどの内容は共有されます。
@@ -89,7 +98,7 @@ internal static class ValueTypeCandidate
             ParameterSyntax => property.ContainingType.IsRecord,
             PropertyDeclarationSyntax { AccessorList: { } list } declaration =>
                 list.Accessors.All(static accessor => accessor.Body is null && accessor.ExpressionBody is null)
-                && !HasGuardOrSideEffect(declaration.Initializer),
+                && IsSafeInitializer(declaration.Initializer, property.ContainingType),
             _ => false,
         };
     }
@@ -100,7 +109,14 @@ internal static class ValueTypeCandidate
     private static bool HasUnsafeInitializer(IFieldSymbol field, CancellationToken cancellationToken) =>
         !field.IsImplicitlyDeclared
         && field.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is VariableDeclaratorSyntax variable
-        && HasGuardOrSideEffect(variable.Initializer);
+        && !IsSafeInitializer(variable.Initializer, field.ContainingType);
+
+    /// <summary>
+    /// 初期化子だけを持つクラスは、構造体に変更すると明示的なコンストラクターが必要です。
+    /// </summary>
+    private static bool IsSafeInitializer(EqualsValueClauseSyntax? initializer, INamedTypeSymbol type) =>
+        initializer is null || type.InstanceConstructors.Any(static ctor => !ctor.IsImplicitlyDeclared)
+            && !HasGuardOrSideEffect(initializer);
 
     /// <summary>
     /// 通常の初期化と読み取り専用の計算を許可し、独自の等値性やコピー処理は維持します。
@@ -114,7 +130,7 @@ internal static class ValueTypeCandidate
 
         if (method.MethodKind == MethodKind.Constructor)
         {
-            if (method.DeclaredAccessibility == Accessibility.Private
+            if (method.DeclaredAccessibility == Accessibility.Private || method.Parameters.IsEmpty
                 || method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type))
             {
                 return false;
@@ -155,6 +171,6 @@ internal static class ValueTypeCandidate
         node is not null && node.DescendantNodesAndSelf().Any(static child =>
             child is ThrowStatementSyntax or ThrowExpressionSyntax or InvocationExpressionSyntax
                 or BaseObjectCreationExpressionSyntax or AnonymousFunctionExpressionSyntax or IfStatementSyntax
-                or PostfixUnaryExpressionSyntax { OperatorToken.RawKind: (int)SyntaxKind.PlusPlusToken or (int)SyntaxKind.MinusMinusToken }
-                or PrefixUnaryExpressionSyntax { OperatorToken.RawKind: (int)SyntaxKind.PlusPlusToken or (int)SyntaxKind.MinusMinusToken });
+            || child.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression
+                or SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression);
 }
