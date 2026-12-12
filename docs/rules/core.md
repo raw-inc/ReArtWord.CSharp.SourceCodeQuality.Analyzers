@@ -55,6 +55,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
 | RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
 | RAW175 | Warning | テストを除く | 小さな不変のレコードクラスに `readonly record struct` を提案（C# 10以降） |
+| RAW177 | Warning | テストを除く | ローカル変数への格納や引数の受け渡しで回避できるボックス化を検出 |
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -121,6 +122,26 @@ internal readonly record struct Position(float X, float Y);
 値型にすると代入時にデータがコピーされ、配列の各要素は `null` ではなく `default(Position)` で初期化されます。
 Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` の参照先など、保存形式に影響する型を除外します。
 保存対象外の一時データでも、C# 9以前の環境では `record struct` を提案しません。
+
+`RAW177` は、値型から `object` やインターフェース型などへ変換する式を検査します。
+例えば、同じ種類の値だけを扱うなら、`List<object>` の代わりに要素型を指定します。
+
+```csharp
+var values = new List<int>();
+foreach (int number in numbers)
+{
+    values.Add(number);
+}
+```
+
+ローカル変数、一次元配列、`List<T>` が対象です。異なる型の値が混在する場合や、
+格納先を外部に渡すなど、型を変更してよいか判断できない場合は報告しません。
+メソッド呼び出しでは、明示的なキャストを外すことで値型のまま渡せる場合に提案します。
+他の引数や戻り値の型が変わる場合は対象外です。
+変更前に、両方のオーバーロードで処理内容が同じか確認してください。
+
+`UnityEngine.Debug.Log(object)` のように受け渡しに変換が必要な呼び出しは対象外です。
+`UnityEngine.Object` の派生型から `object` への変換は、そもそもボックス化ではありません。
 
 ## XMLコメント
 
