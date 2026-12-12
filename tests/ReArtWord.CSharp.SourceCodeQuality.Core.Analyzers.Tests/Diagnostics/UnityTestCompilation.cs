@@ -22,16 +22,18 @@ internal static class UnityTestCompilation
     /// <param name="analyzer">検証対象のアナライザーです。</param>
     /// <param name="architecture">解析対象の指定です。未指定の場合は追加ファイルを渡しません。</param>
     /// <param name="useLookalike">同じ完全修飾名の型を定義した別のライブラリを参照するかどうかです。</param>
+    /// <param name="version">利用先の言語バージョンです。</param>
     /// <returns>アナライザーの診断です。</returns>
     public static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
         string source,
         DiagnosticAnalyzer analyzer,
         string? architecture = "Unity",
-        bool useLookalike = false)
+        bool useLookalike = false,
+        LanguageVersion version = LanguageVersion.CSharp9)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
             "Game",
-            [CSharpSyntaxTree.ParseText(source, ParseOptions, "/repo/Assets/Target.cs")],
+            [CSharpSyntaxTree.ParseText(source, ParseOptions.WithLanguageVersion(version), "/repo/Assets/Target.cs")],
             [Runtime, useLookalike ? CreateEngine("OtherLibrary") : Engine],
             Options);
         Assert.Empty(compilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
