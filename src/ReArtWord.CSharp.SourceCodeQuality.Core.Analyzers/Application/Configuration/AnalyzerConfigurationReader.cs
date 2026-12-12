@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
@@ -96,6 +97,30 @@ internal static class AnalyzerConfigurationReader
     }
 
     /// <summary>
+    /// RAW456で全角1文字に割り当てる表示幅を取得します。
+    /// </summary>
+    /// <param name="options">コンパイルのアナライザーオプションです。</param>
+    /// <param name="cancellationToken">キャンセルトークンです。</param>
+    /// <returns>半角文字を1とした幅です。有効な指定がなければ2を返します。</returns>
+    public static decimal GetFullWidthCharacterWidth(AnalyzerOptions options, CancellationToken cancellationToken)
+    {
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        const string name = AnalyzerPropertyNames.Raw456FullWidthCharacterWidth;
+        return ReadWidth(".csproj") ?? ReadWidth(".props") ?? 2m;
+
+        decimal? ReadWidth(string extension)
+        {
+            string? value = GetLastPropertyValue(options, extension, name, cancellationToken);
+            return decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal width)
+                && width > 0m ? width : null;
+        }
+    }
+
+    /// <summary>
     /// 指定プロパティの正の整数設定値を取得します。
     /// </summary>
     /// <param name="options">Analyzerオプションです。</param>
@@ -109,29 +134,14 @@ internal static class AnalyzerConfigurationReader
         int defaultValue,
         CancellationToken cancellationToken)
     {
-        string? propsValue = GetLastPropertyValue(
-            options,
-            ".props",
-            propertyName,
-            cancellationToken);
-
-        string? csprojValue = GetLastPropertyValue(
-            options,
-            ".csproj",
-            propertyName,
-            cancellationToken);
-
-        if (TryParsePositiveInt(csprojValue, out int csprojLimit))
+        string? project = GetLastPropertyValue(options, ".csproj", propertyName, cancellationToken);
+        if (TryParsePositiveInt(project, out int projectLimit))
         {
-            return csprojLimit;
+            return projectLimit;
         }
 
-        if (TryParsePositiveInt(propsValue, out int propsLimit))
-        {
-            return propsLimit;
-        }
-
-        return defaultValue;
+        string? props = GetLastPropertyValue(options, ".props", propertyName, cancellationToken);
+        return TryParsePositiveInt(props, out int propsLimit) ? propsLimit : defaultValue;
     }
 
     /// <summary>
@@ -236,18 +246,7 @@ internal static class AnalyzerConfigurationReader
         string propertyName,
         CancellationToken cancellationToken)
     {
-        string? lastValue = null;
-        foreach (string value in EnumeratePropertyValues(options, extension, propertyName, cancellationToken))
-        {
-            if (value.Length == 0)
-            {
-                continue;
-            }
-
-            lastValue = value;
-        }
-
-        return lastValue;
+        return EnumeratePropertyValues(options, extension, propertyName, cancellationToken).LastOrDefault();
     }
 
     /// <summary>

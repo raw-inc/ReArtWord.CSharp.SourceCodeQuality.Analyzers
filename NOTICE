@@ -7,7 +7,7 @@ Copyright (C) 2026 raw inc. and Tomonari Hayashi
 
 - LICENSE: GNU Lesser General Public License version 3
 - licenses/GPL-3.0.txt: GNU General Public License version 3
-- THIRD_PARTY_NOTICES.md: 依存ライブラリの著作者、ライセンス、NOTICE
+- THIRD_PARTY_NOTICES.md: 依存ライブラリとUnicodeデータの著作権表示、ライセンス、NOTICE
 
 依存ライブラリには、それぞれのライセンス条件が適用されます。
 
