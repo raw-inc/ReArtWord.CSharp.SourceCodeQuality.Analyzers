@@ -72,7 +72,8 @@ public sealed class NullAndStringComparisonAnalyzer : DiagnosticAnalyzer
                 Diagnostic.Create(
                     DiagnosticCatalog.NullComparisonOperatorRule,
                     binaryExpression.OperatorToken.GetLocation(),
-                    binaryExpression.OperatorToken.ValueText));
+                    binaryExpression.OperatorToken.ValueText,
+                    NullComparisonGuidance.GetExample(context, binaryExpression)));
             return;
         }
 

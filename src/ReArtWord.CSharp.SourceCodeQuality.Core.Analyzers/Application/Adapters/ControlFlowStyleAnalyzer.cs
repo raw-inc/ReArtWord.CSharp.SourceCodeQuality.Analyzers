@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -245,7 +246,10 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
             Diagnostic.Create(
                 DiagnosticCatalog.ElseIfChainSwitchRecommendationRule,
                 ifStatement.IfKeyword.GetLocation(),
-                elseIfChainCount));
+                elseIfChainCount,
+                context.Compilation is CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp8 }
+                    ? "switch 文または switch 式"
+                    : "switch 文"));
     }
 
     /// <summary>

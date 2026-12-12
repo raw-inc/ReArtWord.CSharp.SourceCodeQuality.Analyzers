@@ -76,7 +76,7 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        AnalyzeCancellationTokenContract(context, methodDeclaration);
+        AnalyzeCancellationTokenContract(context, methodDeclaration, methodSymbol);
         AnalyzeAsyncEnumerableRecommendation(context, methodDeclaration, methodSymbol, isNet6OrGreater);
     }
 
@@ -130,9 +130,11 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="context">解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
+    /// <param name="methodSymbol">メソッドの実装契約を調べるシンボルです。</param>
     private static void AnalyzeCancellationTokenContract(
         SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration)
+        MethodDeclarationSyntax methodDeclaration,
+        IMethodSymbol methodSymbol)
     {
         if (!HasMethodImplementation(methodDeclaration))
         {
@@ -146,7 +148,7 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!AsyncCancellationTokenContract.TryGetDiagnosticLocation(context, methodDeclaration, out Location? location))
+        if (!AsyncCancellationTokenContract.TryGetDiagnosticLocation(methodSymbol, methodDeclaration, out Location? location))
         {
             return;
         }

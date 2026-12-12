@@ -738,11 +738,11 @@ internal static partial class DiagnosticCatalog
     public static readonly DiagnosticDescriptor ElseIfChainSwitchRecommendationRule = new(
         ElseIfChainSwitchRecommendationRuleId,
         "else-if連鎖のswitch化必須",
-        "else if が {0} 個連鎖しています。switch 文または switch 式へ置き換えてください。",
+        "else if が {0} 個連鎖しています。{1}に置き換えてください。",
         "可読性",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "else if が3個以上連鎖する条件分岐は可読性低下を招くため、switch文またはswitch式へ置換を必須化します.");
+        description: "else if が3個以上連続する条件分岐は、switch を使って書き換えてください.");
 
     /// <summary>
     /// 比較演算子方向ルールの診断定義です。
