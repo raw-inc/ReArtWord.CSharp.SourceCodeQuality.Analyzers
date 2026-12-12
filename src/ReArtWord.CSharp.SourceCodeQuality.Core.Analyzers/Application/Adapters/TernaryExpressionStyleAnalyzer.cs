@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Configuration;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Domain.Formatting;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 
@@ -44,9 +45,11 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
                 compilationContext.Options,
                 DefaultTernaryConditionCountThreshold,
                 compilationContext.CancellationToken);
+            decimal fullWidth = AnalyzerConfigurationReader.GetFullWidthCharacterWidth(
+                compilationContext.Options, compilationContext.CancellationToken);
 
             compilationContext.RegisterSyntaxNodeAction(
-                nodeContext => AnalyzeConditionalExpression(nodeContext, threshold),
+                nodeContext => AnalyzeConditionalExpression(nodeContext, threshold, fullWidth),
                 SyntaxKind.ConditionalExpression);
         });
     }
@@ -56,7 +59,8 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="threshold">条件数の診断閾値です。</param>
-    private static void AnalyzeConditionalExpression(SyntaxNodeAnalysisContext context, int threshold)
+    /// <param name="fullWidth">全角1文字の表示幅です。</param>
+    private static void AnalyzeConditionalExpression(SyntaxNodeAnalysisContext context, int threshold, decimal fullWidth)
     {
         if (context.Node is not ConditionalExpressionSyntax conditionalExpression)
         {
@@ -68,7 +72,7 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        AnalyzeTernaryFormat(context, conditionalExpression);
+        AnalyzeTernaryFormat(context, conditionalExpression, fullWidth);
 
         if (HasAncestorConditionalExpression(conditionalExpression))
         {
@@ -94,9 +98,11 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="conditionalExpression">三項演算子式です。</param>
+    /// <param name="fullWidth">全角1文字の表示幅です。</param>
     private static void AnalyzeTernaryFormat(
         SyntaxNodeAnalysisContext context,
-        ConditionalExpressionSyntax conditionalExpression)
+        ConditionalExpressionSyntax conditionalExpression,
+        decimal fullWidth)
     {
         SyntaxToken questionToken = conditionalExpression.QuestionToken;
         SyntaxToken colonToken = conditionalExpression.ColonToken;
@@ -110,7 +116,8 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
             sourceText,
             conditionalExpression,
             questionToken,
-            colonToken))
+            colonToken,
+            fullWidth))
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(
@@ -126,12 +133,14 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
     /// <param name="conditionalExpression">三項演算子式です。</param>
     /// <param name="questionToken">疑問符トークンです。</param>
     /// <param name="colonToken">コロントークンです。</param>
+    /// <param name="fullWidth">全角1文字の表示幅です。</param>
     /// <returns>診断位置一覧です。</returns>
     private static ImmutableArray<Location> GetTernaryFormatDiagnosticLocations(
         SourceText sourceText,
         ConditionalExpressionSyntax conditionalExpression,
         SyntaxToken questionToken,
-        SyntaxToken colonToken)
+        SyntaxToken colonToken,
+        decimal fullWidth)
     {
         ImmutableArray<Location>.Builder locations = ImmutableArray.CreateBuilder<Location>();
         LinePosition questionPosition = sourceText.Lines.GetLinePosition(questionToken.SpanStart);
@@ -147,19 +156,49 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
             locations.Add(questionToken.GetLocation());
         }
 
-        if (questionPosition.Character != colonPosition.Character)
+        if (HasNonWhitespaceBeforeTokenOnLine(sourceText, colonToken)
+            || GetDisplayColumn(sourceText, questionPosition, fullWidth) != GetDisplayColumn(sourceText, colonPosition, fullWidth))
         {
             locations.Add(colonToken.GetLocation());
-            return locations.ToImmutable();
-        }
-
-        if (HasNonWhitespaceBeforeTokenOnLine(sourceText, colonToken))
-        {
-            locations.Add(colonToken.GetLocation());
-            return locations.ToImmutable();
         }
 
         return locations.ToImmutable();
+    }
+
+    /// <summary>
+    /// 行頭から演算子の直前までの表示幅を合計し、端数を最後に切り上げます。
+    /// </summary>
+    /// <param name="text">ソーステキストです。</param>
+    /// <param name="position">演算子の開始位置です。</param>
+    /// <param name="fullWidth">全角1文字の表示幅です。</param>
+    /// <returns>0始まりの表示桁です。</returns>
+    private static decimal GetDisplayColumn(SourceText text, LinePosition position, decimal fullWidth)
+    {
+        int start = text.Lines[position.Line].Start;
+        int end = start + position.Character;
+        int wide = 0;
+        int narrow = 0;
+        for (int index = start; index < end; index++)
+        {
+            char current = text[index];
+            int codePoint = current;
+            if (char.IsHighSurrogate(current) && index + 1 < end && char.IsLowSurrogate(text[index + 1]))
+            {
+                codePoint = char.ConvertToUtf32(current, text[++index]);
+            }
+
+            if (EastAsianWidth.IsWide(codePoint))
+            {
+                wide++;
+            }
+            else
+            {
+                narrow++;
+            }
+        }
+
+        // ソース全体より大きな幅は整列の結果に影響しないため、乗算のオーバーフローを防ぎます。
+        return narrow + decimal.Ceiling(wide * Math.Min(fullWidth, int.MaxValue));
     }
 
     /// <summary>
