@@ -91,9 +91,9 @@ public sealed class RAW463MixedLogicalPatternAnalyzerTests
     /// <param name="expected">診断の有無です。</param>
     /// <returns>検証処理です。</returns>
     [Theory]
-    [InlineData("n is /repo/tests/Sample.cs", "App.Tests", true)]
-    [InlineData("n is /repo/src/Sample.g.cs", "App", false)]
-    [InlineData("n is /repo/tests/Sample.cs", "ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests", false)]
+    [InlineData("/repo/tests/Sample.cs", "App.Tests", true)]
+    [InlineData("/repo/src/Sample.g.cs", "App", false)]
+    [InlineData("/repo/tests/Sample.cs", "ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests", false)]
     public async Task RAW463_適用範囲を区別する(string path, string assembly, bool expected)
     {
         const string source = "class Sample { bool Test(int n) => n is 0 or >= 10 and < 20; }";
