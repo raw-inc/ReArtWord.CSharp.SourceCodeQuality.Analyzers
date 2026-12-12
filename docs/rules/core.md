@@ -53,6 +53,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
+| RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -68,6 +69,41 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 また `default(OrderId)` では、どちらのケースにも値がありません。
 未設定の扱いが明確になるよう、用途ごとに引数の型を分けたり、専用の型を定義したりすることを検討してください。
 参照型だけの場合や格納方法を確認できない独自実装には、ボックス化を前提としないメッセージを表示します。
+
+`RAW174` は `internal` または `private` の `sealed class` が対象です。
+例えば、開始行と終了行を保持する型を繰り返し生成して `List<T>` に追加する場合、値型にすると要素ごとの割り当てを減らせます。
+範囲内かどうかを調べるだけのメソッドがあっても候補になります。
+
+```csharp
+internal readonly struct LineRange
+{
+    public LineRange(int start, int end)
+    {
+        Start = start;
+        End = end;
+    }
+
+    public int Start
+    {
+        get;
+    }
+
+    public int End
+    {
+        get;
+    }
+
+    public bool Contains(int line) => Start <= line && line <= End;
+}
+```
+
+[推定サイズの上限](../guides/configuration.md#行数などの上限を変更する)は既定で16バイトです。
+可変コレクションを保持する型、参照の同一性や `null` に依存する型、生成時に値を検証する型などには提案しません。
+Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` の参照先など、保存に使う型を除外します。
+保存対象外の一時データには `readonly struct` を検討してください。
+
+変更前に、コピーの負荷やボックス化、`default` で全フィールドが既定値になったときの動作を確認してください。
+Unity以外で値による等値性が必要な場合は、言語と参照環境が対応していれば `readonly record struct` も選択肢です。
 
 ## XMLコメント
 

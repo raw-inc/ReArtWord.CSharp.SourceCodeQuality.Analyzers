@@ -8,9 +8,7 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Unity;
 internal sealed class UnityCollectionSerialization
 {
     private readonly UnitySymbols unity;
-    private readonly INamedTypeSymbol? serializeField;
-    private readonly INamedTypeSymbol? serializeReference;
-    private readonly INamedTypeSymbol? nonSerialized;
+    private readonly UnitySerializationFields fields;
     private readonly INamedTypeSymbol? list;
     private readonly INamedTypeSymbol? dictionary;
 
@@ -22,9 +20,7 @@ internal sealed class UnityCollectionSerialization
     public UnityCollectionSerialization(Compilation compilation, UnitySymbols unity)
     {
         this.unity = unity;
-        serializeField = unity.GetEngineType("UnityEngine.SerializeField");
-        serializeReference = unity.GetEngineType("UnityEngine.SerializeReference");
-        nonSerialized = compilation.GetTypeByMetadataName("System.NonSerializedAttribute");
+        fields = new UnitySerializationFields(compilation, unity);
         list = compilation.GetTypeByMetadataName("System.Collections.Generic.List`1");
 
         // 辞書の保存に対応するUnityでは、辞書の表示設定用の属性も提供されます。
@@ -41,32 +37,7 @@ internal sealed class UnityCollectionSerialization
     /// <returns>Unityのシリアライズ対象なら <see langword="true" /> を返します。</returns>
     public bool IsSerialized(IFieldSymbol field)
     {
-        INamedTypeSymbol owner = field.ContainingType;
-        if (field.IsStatic || field.IsReadOnly || field.IsConst
-            || !(unity.IsMonoBehaviour(owner) || unity.IsScriptableObject(owner) || owner.IsSerializable))
-        {
-            return false;
-        }
-
-        bool explicitlySerialized = false;
-        bool byReference = false;
-        foreach (AttributeData attribute in field.GetAttributes())
-        {
-            if (attribute.AttributeClass is not { } attributeType)
-            {
-                continue;
-            }
-
-            if (SymbolEqualityComparer.Default.Equals(attributeType, nonSerialized))
-            {
-                return false;
-            }
-
-            explicitlySerialized |= SymbolEqualityComparer.Default.Equals(attributeType, serializeField);
-            byReference |= SymbolEqualityComparer.Default.Equals(attributeType, serializeReference);
-        }
-
-        if (field.DeclaredAccessibility != Accessibility.Public && !explicitlySerialized && !byReference)
+        if (!fields.IsHost(field.ContainingType) || !fields.IsIncluded(field, out bool explicitlySerialized, out bool byReference))
         {
             return false;
         }

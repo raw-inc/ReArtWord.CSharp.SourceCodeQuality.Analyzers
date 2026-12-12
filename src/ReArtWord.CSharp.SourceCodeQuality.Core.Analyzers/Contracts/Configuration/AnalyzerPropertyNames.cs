@@ -21,6 +21,11 @@ internal static class AnalyzerPropertyNames
     public const string Raw130MaxPartialClassDeclarationCount = "RAW130MaxPartialClassDeclarationCount";
 
     /// <summary>
+    /// 値型への変更を提案するサイズの上限をバイト単位で指定します。
+    /// </summary>
+    public const string Raw174MaxEstimatedStructSize = "RAW174MaxEstimatedStructSize";
+
+    /// <summary>
     /// RAW455の三項演算子条件数上限プロパティ名です。
     /// </summary>
     public const string Raw455TernaryConditionCountThreshold = "RAW455TernaryConditionCountThreshold";
