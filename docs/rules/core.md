@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 C#の設計、コメント、例外処理、書式、非同期処理、命名を検査します。
-この一覧はv1.0.0の71ルールです。既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
+既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
 `Disabled` は明示的に有効化するまで検査しません。
 
 ## 適用範囲
@@ -52,6 +52,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
 | RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
+| RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -59,6 +60,14 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 `RAW172` は、実際の `DllImportAttribute` を型情報で判定します。別名や完全修飾名も対象です。
 `LibraryImportAttribute` を参照できないプロジェクトでは診断しません。
 変更する場合は、partial宣言、unsafeの許可、文字列マーシャリング、呼出し規約などの互換性を確認してください。自動修正は提供していません。
+
+`RAW173` は、C# 15の `union` 宣言や、別名・参照先を含むUnion型の使用を検査します。
+通常の `Union` という名前の型や、LINQの `Union()` は対象外です。
+
+例えば `union OrderId(int, string);` では、整数を格納するときにボックス化し、整数として取り出すときにアンボックス化します。
+また `default(OrderId)` では、どちらのケースにも値がありません。
+未設定の扱いが明確になるよう、用途ごとに引数の型を分けたり、専用の型を定義したりすることを検討してください。
+参照型だけの場合や格納方法を確認できない独自実装には、ボックス化を前提としないメッセージを表示します。
 
 ## XMLコメント
 

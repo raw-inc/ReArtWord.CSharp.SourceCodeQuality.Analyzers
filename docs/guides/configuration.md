@@ -23,6 +23,7 @@ root = true
 
 [*.cs]
 dotnet_diagnostic.RAW101.severity = error
+dotnet_diagnostic.RAW173.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none

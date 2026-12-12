@@ -13,3 +13,9 @@
 ; RAW461: string.Contains(string, StringComparison) を参照できない環境では、Containsを診断しません。
 ; RAW170・RAW450・RAW460: 解析対象の言語バージョン、参照先、比較対象の型に合う修正案を示します。
 ; RAW510: インターフェースの暗黙実装では引数の追加や並べ替えを求めません。
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+RAW173 | 設計 | Warning | Union型の宣言と使用を検出し、既定値の扱いが明確な設計を推奨します。
