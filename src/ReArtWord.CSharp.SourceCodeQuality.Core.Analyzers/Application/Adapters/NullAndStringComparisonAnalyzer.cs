@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Unity;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
@@ -43,10 +44,14 @@ public sealed class NullAndStringComparisonAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(
-            AnalyzeBinaryExpression,
-            SyntaxKind.EqualsExpression,
-            SyntaxKind.NotEqualsExpression);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            INamedTypeSymbol? unityObject = UnitySymbols.TryCreate(start.Compilation, start.Options, start.CancellationToken)?.ObjectType;
+            start.RegisterSyntaxNodeAction(
+                node => AnalyzeBinaryExpression(node, unityObject),
+                SyntaxKind.EqualsExpression,
+                SyntaxKind.NotEqualsExpression);
+        });
         context.RegisterSyntaxNodeAction(AnalyzeInvocationExpression, SyntaxKind.InvocationExpression);
     }
 
@@ -54,7 +59,8 @@ public sealed class NullAndStringComparisonAnalyzer : DiagnosticAnalyzer
     /// 二項比較式を解析します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
-    private static void AnalyzeBinaryExpression(SyntaxNodeAnalysisContext context)
+    /// <param name="unityObject">Unityを指定した場合のUnityEngine.Objectの型です。</param>
+    private static void AnalyzeBinaryExpression(SyntaxNodeAnalysisContext context, INamedTypeSymbol? unityObject)
     {
         if (context.Node is not BinaryExpressionSyntax binaryExpression)
         {
@@ -68,6 +74,15 @@ public sealed class NullAndStringComparisonAnalyzer : DiagnosticAnalyzer
 
         if (IsNullLiteral(binaryExpression.Left) || IsNullLiteral(binaryExpression.Right))
         {
+            // Unityの比較演算子は、ネイティブ側だけが破棄されたオブジェクトもnullとして扱います。
+            if (unityObject is not null
+                && context.SemanticModel.GetSymbolInfo(binaryExpression, context.CancellationToken).Symbol
+                    is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator, Name: "op_Equality" or "op_Inequality" } method
+                && SymbolEqualityComparer.Default.Equals(method.ContainingType, unityObject))
+            {
+                return;
+            }
+
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.NullComparisonOperatorRule,

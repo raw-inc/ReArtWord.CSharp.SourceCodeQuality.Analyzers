@@ -17,6 +17,20 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 
 規則ごとに対象の.NETバージョンや構文上の条件があります。該当する条件は検査内容の欄に記載しています。
 
+### Unityでの適用範囲
+
+[`TargetArchitecture` に `Unity` を指定](../guides/configuration.md#unity向けに設定する)し、Unityの型を参照している場合は、次の例外を適用します。
+
+| 規則 | 検査から除外するもの |
+| --- | --- |
+| RAW170 | `MonoBehaviour`・`ScriptableObject` の派生型や `[Serializable]` の型で、Unityが保存するコレクションフィールド |
+| RAW460 | `UnityEngine.Object` の比較演算子を使うnull判定。破棄済みのオブジェクトを判定するため |
+| RAW601・RAW610・RAW611 | `Start()`、`Update()`、`Awake()` など、宣言元の型とシグネチャがUnityのメッセージに一致するメソッド |
+
+`RAW170` は、公開範囲、`[SerializeField]`・`[SerializeReference]` の指定、要素の型を調べます。
+staticフィールドや `[NonSerialized]` の付いたフィールド、通常のプロパティは引き続き検査します。
+通常の `object` とnullの比較や、Unityのメッセージと名前だけが同じメソッドも検査対象です。
+
 ## クラス・データ型・メンバー
 
 | ID | 既定 | 対象 | 検査内容 |
@@ -118,6 +132,9 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 .NET Standard 2.0や.NET Frameworkなど、このAPIがない環境では `string.Contains(string)` を診断しません。
 
 ## 非同期処理・命名
+
+`RAW601`・`RAW610`・`RAW611` は、解析対象の環境にかかわらず、名前を変更できないoverrideとインターフェースの実装を除外します。
+同名でも実装契約に含まれないオーバーロードは検査します。
 
 | ID | 既定 | 対象 | 検査内容 |
 | --- | --- | --- | --- |
