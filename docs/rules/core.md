@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 C#の設計、コメント、例外処理、書式、非同期処理、命名を検査します。
-v1.1.0では75種類の規則を提供します。既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
+v1.2.0では80種類の規則を提供します。既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
 `Disabled` は明示的に有効化するまで検査しません。
 
 ## 適用範囲
@@ -53,6 +53,9 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
+| RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
+| RAW175 | Warning | テストを除く | 小さな不変のレコードクラスに `readonly record struct` を提案（C# 10以降） |
+| RAW177 | Warning | テストを除く | ローカル変数への格納や引数の受け渡しで回避できるボックス化を検出 |
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -67,6 +70,77 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 また `default(OrderId)` では、どちらのケースにも値がありません。
 未設定の扱いが明確になるよう、用途ごとに引数の型を分けたり、専用の型を定義したりすることを検討してください。
 参照型だけの場合や格納方法を確認できない独自実装には、ボックス化を前提としないメッセージを表示します。
+
+`RAW174` は `internal` または `private` の `sealed class` が対象です。
+例えば、開始行と終了行を保持する型を繰り返し生成して `List<T>` に追加する場合、値型にすると要素ごとの割り当てを減らせます。
+範囲内かどうかを調べるだけのメソッドがあっても候補になります。
+
+```csharp
+internal readonly struct LineRange
+{
+    public LineRange(int start, int end)
+    {
+        Start = start;
+        End = end;
+    }
+
+    public int Start
+    {
+        get;
+    }
+
+    public int End
+    {
+        get;
+    }
+
+    public bool Contains(int line) => Start <= line && line <= End;
+}
+```
+
+[推定サイズの上限](../guides/configuration.md#行数などの上限を変更する)は既定で16バイトです。
+可変コレクションを保持する型、参照の同一性や `null` に依存する型、生成時に値を検証する型などには提案しません。
+Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` の参照先など、保存に使う型を除外します。
+保存対象外の一時データには `readonly struct` を検討してください。
+
+変更前に、コピーの負荷やボックス化、`default` で全フィールドが既定値になったときの動作を確認してください。
+Unity以外で値による等値性が必要な場合は、言語と参照環境が対応していれば `readonly record struct` も選択肢です。
+
+`RAW175` は、`internal` または `private` の `sealed record` と `sealed record class` が対象です。
+例えば `internal sealed record Position(float X, float Y);` は次のように変更できます。
+
+```csharp
+internal readonly record struct Position(float X, float Y);
+```
+
+位置指定のプロパティを初期化後に書き換えられないよう、`readonly` を付けます。
+[推定サイズの上限](../guides/configuration.md#行数などの上限を変更する)は `RAW174MaxEstimatedStructSize`（既定16バイト）です。
+通常のクラスに対する提案と別に、[`.editorconfig`](../guides/configuration.md#診断の重大度を指定する) で `dotnet_diagnostic.RAW175.severity = none` と指定すれば、この規則だけを無効にできます。
+`System.Runtime.CompilerServices.IsExternalInit` を参照できない場合や、独自の等値性・コピー処理がある場合は提案しません。
+
+値型にすると代入時にデータがコピーされ、配列の各要素は `null` ではなく `default(Position)` で初期化されます。
+Unity向けでは、`[Serializable]` を付けた型や `[SerializeReference]` の参照先など、保存形式に影響する型を除外します。
+保存対象外の一時データでも、C# 9以前の環境では `record struct` を提案しません。
+
+`RAW177` は、値型から `object` やインターフェース型などへ変換する式を検査します。
+例えば、同じ種類の値だけを扱うなら、`List<object>` の代わりに要素型を指定します。
+
+```csharp
+var values = new List<int>();
+foreach (int number in numbers)
+{
+    values.Add(number);
+}
+```
+
+ローカル変数、一次元配列、`List<T>` が対象です。異なる型の値が混在する場合や、
+格納先を外部に渡すなど、型を変更してよいか判断できない場合は報告しません。
+メソッド呼び出しでは、明示的なキャストを外すことで値型のまま渡せる場合に提案します。
+他の引数や戻り値の型が変わる場合は対象外です。
+変更前に、両方のオーバーロードで処理内容が同じか確認してください。
+
+`UnityEngine.Debug.Log(object)` のように受け渡しに変換が必要な呼び出しは対象外です。
+`UnityEngine.Object` の派生型から `object` への変換は、そもそもボックス化ではありません。
 
 ## XMLコメント
 
@@ -134,6 +208,8 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW462 | Warning | テストも含む | 関係パターンの `>`／`>=` を検出し、小さい値を左側に置く比較を提案 |
 | RAW463 | Warning | テストも含む | 論理パターンで `and` と `or` が混在するとき、条件のまとまりを括弧で明示するよう提案 |
 | RAW464 | Warning | テストも含む | 論理パターンで条件をまとめる括弧が2段を超えたら、条件を3層以内に整理するよう提案 |
+| RAW465 | Error | テストも含む | 同じ変数を異なる定数と比較する排他的な `if` 文が3つ以上続く場合に、`switch` への変更を要求 |
+| RAW466 | Warning | テストも含む | ガード節を除く独立した `if` 文が3つ以上続く場合に、条件の整理や処理の共通化を提案 |
 
 `RAW430` では、メソッド・コンストラクター・プロパティの終端と次のメンバーの間に空行を1行要求します。
 連続する属性リストの間、および最後の属性と宣言の間には空行を置きません。コメントやプリプロセッサー指示の内部は空行として数えません。
@@ -172,6 +248,88 @@ return value is int n && 20 <= n && n < 80;
 `n is not 0 and (10 or (20 or (30 or < 5)))` は4層のため、`(30 or < 5)` の開き括弧に警告します。
 この例は `n is not 0 and (10 or 20 or 30 or < 5)` とまとめられます。
 括弧を外すと意味が変わる場合は、条件の一部を別の判定に分けてください。
+
+`RAW465` は、同じ階層に並ぶ `else` のない `if` 文を、先頭を含めて数えます。
+2つまでは許可し、3つ以上なら先頭の `if` に1件報告します。空行やコメントは数に影響しません。
+`else if` の個数を数える `RAW450` とは別の規則です。
+
+例えば、`code` が整数の引数で、`result` に初期値がある場合を考えます。
+
+```csharp
+if (code == 1)
+{
+    result = 10;
+}
+
+if (2 == code)
+{
+    result = 20;
+}
+
+if (code is 3)
+{
+    result = 30;
+}
+```
+
+処理を振り分ける場合は `switch` 文にまとめてください。
+C# 8以降で同じ変数に値を代入するだけなら、次のように `switch` 式も使えます。
+どの条件にも一致しないときは元の値を残します。
+
+```csharp
+result = code switch
+{
+    1 => 10,
+    2 => 20,
+    3 => 30,
+    _ => result,
+};
+```
+
+整数型・列挙型のローカル変数と値渡しの引数が対象です。
+プロパティの再評価や比較対象の書き換えで結果が変わり得る場合、同じ値の比較が重複する場合は報告しません。
+条件成立時に `return`、`throw`、`continue` などで必ず後続の判定を抜ける場合は、そこで数え直します。
+一部の経路やラムダ式の中にだけ `return` があっても、後続の判定に進める場合は数えます。
+
+`RAW466` は、同じブロックや同じ `switch` セクションで、`else` のない `if` 文が3つ以上続くと、
+先頭の `if` に連続数を示します。空行やコメントでは区切らず、入れ子の中は別に数えます。
+通常の文、`else` や `else if` を伴う文、ガード節、`RAW465` の対象区間を挟むと、そこで数え直します。
+
+例えば、次の3つの条件は同時に成立することがあります。
+
+```csharp
+if (user.IsAdministrator)
+{
+    EnableAdministratorMenu();
+}
+
+if (user.IsDeveloper)
+{
+    EnableDeveloperMenu();
+}
+
+if (user.IsTester)
+{
+    EnableTestMenu();
+}
+```
+
+`else if` や `switch` で処理を1つに絞ると、複数の権限を持つ利用者に必要なメニューが表示されません。
+条件の評価順を変えず、該当する処理をすべて実行できるようにしたうえで、共通化を検討してください。
+
+ガード節かどうかは、条件が成立したときに必ず後続の判定を抜けるかで判断します。
+例えば、次の `if` 文はログを記録した後に必ず終了するため、連続数に含めません。
+
+```csharp
+if (!user.IsActive)
+{
+    LogInactiveUser(user);
+    return;
+}
+```
+
+`throw`、`yield break`、外側のループの `continue` や `break` などで必ず後続の判定を抜ける場合も同様です。
+一部の経路でしか終了しない場合や、`await` や `yield return` の後に次の判定に進める場合は数えます。
 
 ## 非同期処理・命名
 

@@ -128,7 +128,7 @@ internal static class AnalyzerConfigurationReader
     /// <param name="defaultValue">既定値です。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>解析した正の整数値です。</returns>
-    private static int GetPositiveIntPropertyValue(
+    internal static int GetPositiveIntPropertyValue(
         AnalyzerOptions options,
         string propertyName,
         int defaultValue,

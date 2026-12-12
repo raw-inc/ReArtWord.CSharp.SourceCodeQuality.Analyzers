@@ -25,7 +25,10 @@ root = true
 [*.cs]
 dotnet_diagnostic.RAW101.severity = error
 dotnet_diagnostic.RAW173.severity = warning
+dotnet_diagnostic.RAW177.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
+dotnet_diagnostic.RAW465.severity = error
+dotnet_diagnostic.RAW466.severity = warning
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none
 ```
@@ -41,6 +44,8 @@ dotnet_diagnostic.RAW120B.severity = none
 
 既定値は[ルール一覧](../README.md#利用する)の各ページに記載しています。
 フォルダーやファイルを限定したい場合は、`.editorconfig` のセクションを分けてください。
+ボックス化の検査（`RAW177`）は、クラスやレコードに値型への変更を提案する規則とは個別に設定できます。
+`RAW465` を無効にしても、その対象となる排他的な `if` 文の並びを `RAW466` が代わりに報告することはありません。
 既存の `.editorconfig` に追記する場合は、すでにある設定との重複を確認してください。
 
 ## privateフィールドの命名方式を選ぶ
@@ -73,6 +78,7 @@ dotnet_diagnostic.RAW120B.severity = error
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RAW101MaxClassLineCount>350</RAW101MaxClassLineCount>
     <RAW130MaxPartialClassDeclarationCount>4</RAW130MaxPartialClassDeclarationCount>
+    <RAW174MaxEstimatedStructSize>16</RAW174MaxEstimatedStructSize>
     <RAW455TernaryConditionCountThreshold>5</RAW455TernaryConditionCountThreshold>
     <RAW456FullWidthCharacterWidth>2</RAW456FullWidthCharacterWidth>
     <RAW301AllowedNoWarnIds>CS1591;CA1707</RAW301AllowedNoWarnIds>
@@ -88,6 +94,7 @@ dotnet_diagnostic.RAW120B.severity = error
 | --- | --- | --- |
 | `RAW101MaxClassLineCount` | `350` | 1クラスに許容する行数 |
 | `RAW130MaxPartialClassDeclarationCount` | `4` | 同じ型の手書きpartial class宣言数の上限 |
+| `RAW174MaxEstimatedStructSize` | `16` | 値型への変更を提案する場合の推定サイズの上限（バイト単位の正の整数） |
 | `RAW455TernaryConditionCountThreshold` | `5` | 三項演算子の条件数がこの値以上になると診断 |
 | `RAW456FullWidthCharacterWidth` | `2` | 全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
 | `RAW301AllowedNoWarnIds` | `CS1591;CA1707` | `NoWarn` に指定できる診断ID。セミコロン区切り |
@@ -100,6 +107,10 @@ dotnet_diagnostic.RAW120B.severity = error
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
 `RAW301AllowedNoWarnIds` は、既定の許可IDと各ファイルに記述したIDを合わせて使用します。
+
+値型のサイズは、インスタンスフィールドの配置と境界を揃えるための空き領域を含めて見積もります。
+参照型は参照先の大きさを含めず、x86・ARMでは4バイト、x64・ARM64・Any CPUでは8バイトとして計算します。
+上限と同じ大きさの型も候補です。大きさを見積もれない場合は提案しません。
 
 ## 三項演算子の整列に使う文字幅
 
