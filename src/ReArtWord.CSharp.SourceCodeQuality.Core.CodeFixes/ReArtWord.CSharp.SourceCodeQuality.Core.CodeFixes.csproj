@@ -6,4 +6,14 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Configuration\AnalyzerConfigurationReader.cs" Link="Shared\Application\Configuration\AnalyzerConfigurationReader.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Contracts\Configuration\AnalyzerPropertyNames.cs" Link="Shared\Contracts\Configuration\AnalyzerPropertyNames.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Configuration\DiagnosticIdPolicy.cs" Link="Shared\Domain\Configuration\DiagnosticIdPolicy.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Contracts\Configuration\TargetArchitecture.cs" Link="Shared\Contracts\Configuration\TargetArchitecture.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Configuration\TargetArchitecturePolicy.cs" Link="Shared\Domain\Configuration\TargetArchitecturePolicy.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Formatting\EastAsianWidth.cs" Link="Shared\Domain\Formatting\EastAsianWidth.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\TernaryDisplay.cs" Link="Shared\Application\Formatting\TernaryDisplay.cs" />
+  </ItemGroup>
 </Project>
