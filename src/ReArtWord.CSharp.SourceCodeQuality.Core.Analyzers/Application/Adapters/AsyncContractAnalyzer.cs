@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Configuration;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
@@ -96,24 +97,25 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (expressionStatement.Expression is AssignmentExpressionSyntax assignmentExpression
-            && assignmentExpression.IsKind(SyntaxKind.SimpleAssignmentExpression)
-            && IsDiscardIdentifier(assignmentExpression.Left)
-            && IsTaskLikeType(context.SemanticModel.GetTypeInfo(assignmentExpression.Right, context.CancellationToken).Type))
+        ExpressionSyntax expression = expressionStatement.Expression;
+        if (expression is AssignmentExpressionSyntax assignment)
         {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.FireAndForgetProhibitedRule,
-                    AsyncContractDiagnosticLocation.GetDiscardAssignmentLocation(assignmentExpression)));
+            // 名前が _ の変数への保存は破棄ではありません。代入先が実際に破棄を表す場合だけ右辺を調べます。
+            if (assignment.Left is not IdentifierNameSyntax { Identifier.ValueText: "_" }
+                || context.SemanticModel.GetOperation(assignment, context.CancellationToken)
+                    is not ISimpleAssignmentOperation { Target: IDiscardOperation })
+            {
+                return;
+            }
+
+            expression = assignment.Right;
+        }
+        else if (expression is AwaitExpressionSyntax)
+        {
             return;
         }
 
-        if (expressionStatement.Expression is AwaitExpressionSyntax)
-        {
-            return;
-        }
-
-        ITypeSymbol? expressionType = context.SemanticModel.GetTypeInfo(expressionStatement.Expression, context.CancellationToken).Type;
+        ITypeSymbol? expressionType = context.SemanticModel.GetTypeInfo(expression, context.CancellationToken).Type;
         if (!IsTaskLikeType(expressionType))
         {
             return;
@@ -122,7 +124,7 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(
             Diagnostic.Create(
                 DiagnosticCatalog.FireAndForgetProhibitedRule,
-                expressionStatement.Expression.GetLocation()));
+                AsyncContractDiagnosticLocation.GetFireAndForgetLocation(expression)));
     }
 
     /// <summary>
@@ -238,17 +240,6 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
 
         resultType = namedReturnType.TypeArguments[0];
         return true;
-    }
-
-    /// <summary>
-    /// 破棄代入の左辺がdiscardか判定します。
-    /// </summary>
-    /// <param name="leftExpression">左辺式です。</param>
-    /// <returns>discardの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsDiscardIdentifier(ExpressionSyntax leftExpression)
-    {
-        return leftExpression is IdentifierNameSyntax identifier
-            && identifier.Identifier.ValueText.Equals("_", StringComparison.Ordinal);
     }
 
     /// <summary>

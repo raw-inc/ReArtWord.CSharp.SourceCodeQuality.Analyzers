@@ -345,7 +345,7 @@ if (!user.IsActive)
 | --- | --- | --- | --- |
 | RAW501 | Error | テストを除く | `lock` 文を検出し、用途に応じた排他制御・借用方法の検討を促す。.NET 8以降が対象 |
 | RAW510 | Error | テストを除く | Task／ValueTaskを返すメソッドの最終引数に、既定値付きのCancellationTokenを要求。overrideと明示的なインターフェース実装は対象外 |
-| RAW511 | Error | テストを除く | Task／ValueTaskの結果を破棄する処理、awaitしない単独呼出しを検出 |
+| RAW511 | Error | テストを除く | Task／ValueTask の破棄代入と await しない単独呼び出しを検出。`_` という変数への保存は除外 |
 | RAW601 | Error | テストを除く | asyncメソッド名に `Async` 接尾辞を要求 |
 | RAW610 | Warning | テストを除く | unsafeを扱うメソッド名に `Unsafe` 接尾辞を提案 |
 | RAW611 | Warning | テストを除く | asyncかつunsafeを扱うメソッド名に `UnsafeAsync` 接尾辞を提案 |
