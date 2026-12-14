@@ -13,6 +13,7 @@ v1.2.0では80種類の規則を提供します。既定値が `Error` の規則
 
 生成コードと `obj` 配下は対象外です。`.g.cs`、`.g.i.cs`、`.designer.cs`、`.generated.cs`、`AssemblyInfo.cs` も除外します。
 `RAW301` は、`AdditionalFiles` に登録した `.props`、`.targets`、`.csproj` の `NoWarn` を検査します。
+文字参照を含む診断IDは展開後の値で判定し、元の XML 上の位置を示します。
 XMLコメント内の要素や診断IDは対象外です。XMLが不正なファイルやDTDを含むファイルは検査しません。
 
 規則ごとに対象の.NETバージョンや構文上の条件があります。該当する条件は検査内容の欄に記載しています。
