@@ -60,120 +60,7 @@ public sealed class CommentSpacingAnalyzer : DiagnosticAnalyzer
         }
 
         SourceText sourceText = compilationUnit.SyntaxTree.GetText(context.CancellationToken);
-        Dictionary<int, int> commentStartPositions = CollectStandaloneCommentStartPositions(compilationUnit, sourceText);
-        if (commentStartPositions.Count == 0)
-        {
-            return;
-        }
-
-        HashSet<int> commentLines = CollectStandaloneCommentLines(compilationUnit, sourceText);
-        foreach (KeyValuePair<int, int> pair in commentStartPositions.OrderBy(static x => x.Key))
-        {
-            int lineNumber = pair.Key;
-            if (lineNumber > 0 && commentLines.Contains(lineNumber - 1))
-            {
-                continue;
-            }
-
-            EvaluateCommentSpacing(context, sourceText, lineNumber, pair.Value);
-        }
-    }
-
-    /// <summary>
-    /// コメント行の空行ルールを評価します。
-    /// </summary>
-    /// <param name="context">解析コンテキストです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="lineNumber">コメント開始行番号です。</param>
-    /// <param name="commentStart">コメント開始位置です。</param>
-    private static void EvaluateCommentSpacing(
-        SyntaxNodeAnalysisContext context,
-        SourceText sourceText,
-        int lineNumber,
-        int commentStart)
-    {
-        int blankLineCount = 0;
-        int previousNonBlankLine = lineNumber - 1;
-        while (previousNonBlankLine >= 0 && IsBlankLine(sourceText, previousNonBlankLine))
-        {
-            blankLineCount++;
-            previousNonBlankLine--;
-        }
-
-        if (previousNonBlankLine < 0)
-        {
-            return;
-        }
-
-        string previousLine = sourceText.Lines[previousNonBlankLine].ToString().TrimEnd();
-        bool isAfterIndentIncrement = OpenBraceLineRegex.IsMatch(previousLine);
-        Location location = Location.Create(context.Node.SyntaxTree, new TextSpan(commentStart, 1));
-
-        if (isAfterIndentIncrement)
-        {
-            if (blankLineCount == 0)
-            {
-                return;
-            }
-
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.CommentBlankLineForbiddenAfterIndentRule,
-                    location));
-            return;
-        }
-
-        if (blankLineCount == 1)
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(
-            Diagnostic.Create(
-                DiagnosticCatalog.CommentBlankLineRequiredRule,
-                location));
-    }
-
-    /// <summary>
-    /// スタンドアロンコメント開始位置を行単位で収集します。
-    /// </summary>
-    /// <param name="compilationUnit">コンパイル単位です。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <returns>キー:行番号、値:行内開始位置です。</returns>
-    private static Dictionary<int, int> CollectStandaloneCommentStartPositions(
-        CompilationUnitSyntax compilationUnit,
-        SourceText sourceText)
-    {
-        Dictionary<int, int> positions = [];
-
-        foreach (int commentStart in EnumerateCommentTrivia(compilationUnit).Select(static trivia => trivia.SpanStart))
-        {
-            if (!IsStandaloneComment(sourceText, commentStart))
-            {
-                continue;
-            }
-
-            int lineNumber = sourceText.Lines.GetLineFromPosition(commentStart).LineNumber;
-            if (positions.TryGetValue(lineNumber, out int existingStart) && existingStart <= commentStart)
-            {
-                continue;
-            }
-
-            positions[lineNumber] = commentStart;
-        }
-
-        return positions;
-    }
-
-    /// <summary>
-    /// スタンドアロンコメントが存在する行番号集合を収集します。
-    /// </summary>
-    /// <param name="compilationUnit">コンパイル単位です。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <returns>コメント行番号集合です。</returns>
-    private static HashSet<int> CollectStandaloneCommentLines(CompilationUnitSyntax compilationUnit, SourceText sourceText)
-    {
-        HashSet<int> lines = [];
+        int lastCommentLine = -2;
         foreach (SyntaxTrivia trivia in EnumerateCommentTrivia(compilationUnit))
         {
             if (!IsStandaloneComment(sourceText, trivia.SpanStart))
@@ -181,14 +68,49 @@ public sealed class CommentSpacingAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            LinePositionSpan lineSpan = sourceText.Lines.GetLinePositionSpan(trivia.Span);
-            for (int index = lineSpan.Start.Line; index <= lineSpan.End.Line; index++)
+            int startLine = sourceText.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber;
+            if (lastCommentLine + 1 < startLine)
             {
-                lines.Add(index);
+                EvaluateCommentSpacing(context, sourceText, startLine);
             }
+
+            // 複数行のコメントや XML コメントの各行を、別のコメント群として数えないようにします。
+            int endLine = sourceText.Lines.GetLineFromPosition(trivia.Span.End - 1).LineNumber;
+            lastCommentLine = Math.Max(lastCommentLine, endLine);
+        }
+    }
+
+    /// <summary>
+    /// 空行不足ならコメント行の先頭、過剰なら取り除く空行だけを示します。
+    /// </summary>
+    private static void EvaluateCommentSpacing(SyntaxNodeAnalysisContext context, SourceText sourceText, int lineNumber)
+    {
+        int previous = lineNumber - 1;
+        while (previous >= 0 && IsBlankLine(sourceText, previous))
+        {
+            previous--;
         }
 
-        return lines;
+        if (previous < 0)
+        {
+            return;
+        }
+
+        bool afterBrace = OpenBraceLineRegex.IsMatch(sourceText.Lines[previous].ToString().TrimEnd());
+        int required = afterBrace ? 0 : 1;
+        int actual = lineNumber - previous - 1;
+        if (actual == required)
+        {
+            return;
+        }
+
+        // 通常コメントの前は1行残し、RAW430・RAW431 と同じ2つ目の空行から示します。
+        int startLine = actual < required ? lineNumber : previous + 1 + required;
+        TextSpan span = TextSpan.FromBounds(sourceText.Lines[startLine].Start, sourceText.Lines[lineNumber].Start);
+        DiagnosticDescriptor rule = afterBrace
+            ? DiagnosticCatalog.CommentBlankLineForbiddenAfterIndentRule
+            : DiagnosticCatalog.CommentBlankLineRequiredRule;
+        context.ReportDiagnostic(Diagnostic.Create(rule, Location.Create(context.Node.SyntaxTree, span)));
     }
 
     /// <summary>
