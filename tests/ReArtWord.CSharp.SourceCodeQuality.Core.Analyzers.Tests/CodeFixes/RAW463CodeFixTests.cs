@@ -97,4 +97,23 @@ public sealed class RAW463CodeFixTests
         Assert.Equal("RAW462", Assert.Single(await test.AnalyzeAsync(after)).Id);
         Assert.Equal("class C { bool M(int n) => n is 0 or (> 5 and < 10); }", (await after.GetTextAsync()).ToString());
     }
+
+    /// <summary>
+    /// 条件に括弧を追加した分だけコロンを移動し、偽側に続く条件にも反映します。
+    /// </summary>
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public async Task RAW463_三項演算子の整列を保つ(string newline)
+    {
+        using CodeFixTest test = new(new LogicalPatternCodeFixProvider(), new MixedLogicalPatternAnalyzer(), new TernaryExpressionStyleAnalyzer());
+        string header = "class C { int M(int n, bool b) =>" + newline;
+        string first = "    n is 0 or 2 and < 4 ";
+        string grouped = "    n is 0 or (2 and < 4) ";
+        string source = header + first + "? 1" + newline + new string(' ', first.Length)
+            + ": b ? 2" + newline + new string(' ', first.Length + 4) + ": 3; }";
+        string expected = header + grouped + "? 1" + newline + new string(' ', grouped.Length)
+            + ": b ? 2" + newline + new string(' ', grouped.Length + 4) + ": 3; }";
+        await test.VerifyAsync(test.Create(source), expected);
+    }
 }
