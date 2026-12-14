@@ -79,7 +79,7 @@ public sealed class PreprocessorDirectiveGovernanceAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            TextSpan span = new(ifDirective.HashToken.SpanStart, 1);
+            TextSpan span = TextSpan.FromBounds(ifDirective.HashToken.SpanStart, ifDirective.Condition.Span.End);
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.FalsePreprocessorDirectiveCommentRule,
