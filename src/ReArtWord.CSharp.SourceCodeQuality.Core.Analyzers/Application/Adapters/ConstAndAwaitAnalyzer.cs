@@ -53,69 +53,41 @@ public sealed class ConstAndAwaitAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!fieldDeclaration.Modifiers.Any(static modifier => modifier.IsKind(SyntaxKind.ConstKeyword)))
-        {
-            return;
-        }
-
-        if (!ProductionCodeFilter.IsProductionCode(fieldDeclaration.SyntaxTree, context.SemanticModel.Compilation))
-        {
-            return;
-        }
-
-        SyntaxToken constKeyword = GetConstKeyword(fieldDeclaration.Modifiers);
-        foreach (VariableDeclaratorSyntax variable in fieldDeclaration.Declaration.Variables)
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.ConstUsageRecommendationRule,
-                    constKeyword.GetLocation(),
-                    variable.Identifier.Text,
-                    FieldConstRecommendation));
-        }
+        AnalyzeConstants(context, fieldDeclaration.Modifiers, fieldDeclaration.Declaration, FieldConstRecommendation);
     }
 
     /// <summary>
-    /// ローカル宣言におけるconst利用を解析します。
+    /// ローカル変数の定数宣言を解析します。
     /// </summary>
-    /// <param name="context">構文ノード解析コンテキストです。</param>
     private static void AnalyzeLocalDeclaration(SyntaxNodeAnalysisContext context)
     {
-        if (context.Node is not LocalDeclarationStatementSyntax localDeclaration)
+        if (context.Node is LocalDeclarationStatementSyntax localDeclaration)
         {
-            return;
-        }
-
-        if (!localDeclaration.Modifiers.Any(static modifier => modifier.IsKind(SyntaxKind.ConstKeyword)))
-        {
-            return;
-        }
-
-        if (!ProductionCodeFilter.IsProductionCode(localDeclaration.SyntaxTree, context.SemanticModel.Compilation))
-        {
-            return;
-        }
-
-        SyntaxToken constKeyword = GetConstKeyword(localDeclaration.Modifiers);
-        foreach (VariableDeclaratorSyntax variable in localDeclaration.Declaration.Variables)
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.ConstUsageRecommendationRule,
-                    constKeyword.GetLocation(),
-                    variable.Identifier.Text,
-                    LocalConstRecommendation));
+            AnalyzeConstants(context, localDeclaration.Modifiers, localDeclaration.Declaration, LocalConstRecommendation);
         }
     }
 
     /// <summary>
-    /// constキーワードを取得します。
+    /// 1つの const を複数の定数が共有するときは、診断文に対応する識別子を示します。
     /// </summary>
-    /// <param name="modifiers">修飾子一覧です。</param>
-    /// <returns>constキーワードです。</returns>
-    private static SyntaxToken GetConstKeyword(SyntaxTokenList modifiers)
+    private static void AnalyzeConstants(
+        SyntaxNodeAnalysisContext context, SyntaxTokenList modifiers, VariableDeclarationSyntax declaration, string recommendation)
     {
-        return modifiers.First(static modifier => modifier.IsKind(SyntaxKind.ConstKeyword));
+        SyntaxToken keyword = modifiers.FirstOrDefault(static modifier => modifier.IsKind(SyntaxKind.ConstKeyword));
+        if (keyword == default || !ProductionCodeFilter.IsProductionCode(declaration.SyntaxTree, context.Compilation))
+        {
+            return;
+        }
+
+        foreach (VariableDeclaratorSyntax variable in declaration.Variables)
+        {
+            SyntaxToken target = declaration.Variables.Count == 1 ? keyword : variable.Identifier;
+            context.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticCatalog.ConstUsageRecommendationRule,
+                target.GetLocation(),
+                variable.Identifier.Text,
+                recommendation));
+        }
     }
 
     /// <summary>
