@@ -208,7 +208,7 @@ foreach (int number in numbers)
 | RAW457 | Error | テストも含む | 同じ行のC#トークン間にある、2つ以上の連続スペースを検出。修正では半角スペースだけの区間を1個に統一し、カンマ直前は削除 |
 | RAW458 | Error | テストも含む | 代入・二項演算子・ラムダなどの前後に、同じ行ではスペースを1つ要求 |
 | RAW459 | Error | テストも含む | カンマの直前はスペースなし、同じ行の次の要素との間はスペース1つとする |
-| RAW460 | Error | テストも含む | nullとの `==`／`!=` 比較を検出し、言語バージョンと比較対象の型に合う判定方法を提案。修正は C# 7 以降の組み込みの参照型比較に限定し、否定は C# 9 から `is not null` を使用 |
+| RAW460 | Error | テストも含む | nullとの `==`／`!=` 比較を検出し、言語バージョンと比較対象の型に合う判定方法を提案 |
 | RAW461 | Error | テストも含む | 文字列比較に `StringComparison`、`StringComparer`、`CultureInfo` などの比較方法を要求 |
 | RAW462 | Warning | テストも含む | 関係パターンの `>`／`>=` を検出し、小さい値を左側に置く比較を提案 |
 | RAW463 | Warning | テストも含む | 論理パターンで `and` と `or` が混在するとき、条件のまとまりを括弧で明示するよう提案 |
@@ -224,6 +224,8 @@ foreach (int number in numbers)
 
 `RAW460` は、参照型の `value != null` に対し、C# 7・8では `!(value is null)`、C# 9以降では `value is not null` を提案します。
 C# 7で型パラメーターが参照型と確定しない場合は、`object.ReferenceEquals(value, null)` を使った判定を案内します。
+修正操作は C# 7 以降で組み込みの参照型比較と確認できた場合に限り、個別に提示します。
+独自の等値演算子や暗黙変換、`dynamic`、ポインター、式ツリーなどは修正しません。
 
 `RAW461` による `Contains` の検査は、`string.Contains(string, StringComparison)` を参照できるプロジェクトが対象です。
 
