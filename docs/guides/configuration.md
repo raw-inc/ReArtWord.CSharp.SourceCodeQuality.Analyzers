@@ -10,6 +10,7 @@
 | privateフィールドの命名方式 | `.editorconfig` の `RAW120A`／`RAW120B` |
 | XMLコメントをコンパイラーに解析させる設定 | `.props`／`.csproj` の `GenerateDocumentationFile` |
 | クラスの行数、partial宣言数、三項演算子の条件数 | `Directory.Build.props` または `.csproj` |
+| `RAW174`・`RAW175` に共通の[値型の推定サイズの上限](#行数などの上限を変更する) | `Directory.Build.props` または `.csproj` の `RAW174MaxEstimatedStructSize` |
 | 三項演算子の整列に使う全角文字の幅 | `Directory.Build.props` または `.csproj` の `RAW456FullWidthCharacterWidth` |
 | `NoWarn` に指定できる診断ID | `Directory.Build.props` または `.csproj` |
 | Unity向けの判定 | `Directory.Build.props` または `.csproj` の `TargetArchitecture` |
