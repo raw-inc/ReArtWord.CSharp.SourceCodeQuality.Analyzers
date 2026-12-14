@@ -194,8 +194,8 @@ foreach (int number in numbers)
 | RAW430 | Error | テストも含む | メンバー間と属性リストの空行を検査 |
 | RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出。文字列・コメント・無効コード内は除外 |
 | RAW440 | Error | テストも含む | `while (true)` を検出 |
-| RAW441 | Error | テストも含む | for／foreach／whileの本体に波括弧を要求 |
-| RAW442 | Error | テストも含む | if／else if／elseの各分岐に波括弧を要求 |
+| RAW441 | Error | テストも含む | `for`・`foreach`・`while` の本体に波括弧を要求。複数行の本体は先頭のトークンに報告 |
+| RAW442 | Error | テストも含む | `if`・`else if`・`else` の各分岐に波括弧を要求。複数行の本体は先頭のトークンに報告 |
 | RAW443 | Error | テストも含む | for文の条件省略、または定数trueの条件を検出 |
 | RAW444 | Error | テストも含む | if／else-if／whileの定数falseの条件を検出 |
 | RAW450 | Error | テストも含む | else-ifが3つ以上続く場合にswitch文への変更を要求。C# 8以降ではswitch式も提案 |
