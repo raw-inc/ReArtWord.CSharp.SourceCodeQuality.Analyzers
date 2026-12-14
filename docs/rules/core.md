@@ -227,6 +227,8 @@ foreach (int number in numbers)
 
 `RAW460` は、参照型の `value != null` に対し、C# 7・8では `!(value is null)`、C# 9以降では `value is not null` を提案します。
 C# 7で型パラメーターが参照型と確定しない場合は、`object.ReferenceEquals(value, null)` を使った判定を案内します。
+修正操作は C# 7 以降で組み込みの参照型比較と確認できた場合に限り、個別に提示します。
+独自の等値演算子や暗黙変換、`dynamic`、ポインター、式ツリーなどは修正しません。
 
 `RAW461` による `Contains` の検査は、`string.Contains(string, StringComparison)` を参照できるプロジェクトが対象です。
 
