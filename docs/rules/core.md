@@ -174,7 +174,7 @@ foreach (int number in numbers)
 | RAW332 | Error | テストも含む | catchで受け取った変数を `throw ex;` の形式で再スローする処理を検出 |
 | RAW333 | Error | テストも含む | catch内で式を伴うthrowを検出 |
 | RAW334 | Error | テストも含む | `#pragma warning disable` による抑制を検出 |
-| RAW340 | Error | テストも含む | null検証で例外を直接throwする代わりに、`ArgumentNullException.ThrowIfNull` を要求。.NET 6以降が対象 |
+| RAW340 | Error | テストも含む | null検証で例外を直接throwする代わりに、`ArgumentNullException.ThrowIfNull` を要求。.NET 6以降が対象。単純な参照型引数の検査だけ `nameof` を保って個別に修正。スタックトレースの違いは適用前に確認 |
 | RAW341 | Error | テストも含む | 利用可能な対象フレームワークで、`ArgumentException.ThrowIfNullOrEmpty`／`ThrowIfNullOrWhiteSpace` を要求 |
 | RAW342 | Error | テストも含む | 利用可能な対象フレームワークで、`ArgumentOutOfRangeException.ThrowIf*` による引数検証を要求 |
 
