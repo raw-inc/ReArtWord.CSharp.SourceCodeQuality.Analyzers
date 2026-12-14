@@ -78,6 +78,7 @@ public sealed class MvvmToolkitUsageAnalyzer : DiagnosticAnalyzer
         if (context.Node is ClassDeclarationSyntax classDeclaration)
         {
             MvvmClassRuleAnalyzer.AnalyzeClassDeclaration(context, classDeclaration);
+            MvvmPropertyRuleAnalyzer.AnalyzePartialPropertyCollections(context, classDeclaration);
         }
     }
 

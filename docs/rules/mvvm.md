@@ -32,7 +32,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | RAWMVVM016 | Error | `PropertyChanged`／`PropertyChanging` イベントの手動発火を検出 |
 | RAWMVVM017 | Error | `OnPropertyChanged(nameof(...))` による依存通知を検出 |
 | RAWMVVM021 | Error | `On{Name}Changed` 内で同じプロパティへ再代入する処理を検出 |
-| RAWMVVM025 | Warning | `ObservableProperty` 対象のIEnumerable／IReadOnlyList型に、変更を通知できるコレクションを提案 |
+| RAWMVVM025 | Warning | `ObservableProperty` を付けた列挙可能な型に、項目変更を通知できるコレクションを提案。`string` と `INotifyCollectionChanged` の実装型は除外 |
 | RAWMVVM026 | Warning | ViewModelのpublicな可変プロパティに、変更通知の実装を提案 |
 
 `SetProperty` の検査は、プロパティ定義と変更時の処理の両方を対象とするため、`RAWMVVM002` と `RAWMVVM003` が同じ呼出しに出る場合があります。
