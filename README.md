@@ -19,7 +19,7 @@ Coreを基本として、必要なプロジェクトにMVVMまたはRazorを追�
 
 1. [導入する](docs/guides/installation.md)を参照し、NuGetパッケージ、ソース参照、DLL参照から導入方法を選んでください。
 2. [検査を設定する](docs/guides/configuration.md)を参照し、採用する規則、重大度、命名方式、上限値を指定してください。
-3. 利用先プロジェクトでビルドし、診断内容を確認してください。
+3. 利用先プロジェクトでビルドし、診断内容を確認してください。対応する診断では[修正候補を適用](docs/guides/installation.md#診断からコードを修正する)できます。
 
 ```powershell
 dotnet restore

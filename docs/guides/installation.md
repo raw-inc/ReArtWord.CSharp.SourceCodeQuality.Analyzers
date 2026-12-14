@@ -109,6 +109,18 @@ Coreの場合は次の形式です。XMLコメントの検査には、この方�
 MVVMまたはRazorを使う場合は、CoreのDLLに加えて該当するDLLを指定してください。
 同じアナライザーを、パッケージ・プロジェクト・DLLの複数の方法で重複参照しないでください。
 
+## 診断からコードを修正する
+
+修正用DLLを同梱したパッケージでは、対応するホストで診断から修正候補を選べます。通常のビルドでソースは変わりません。
+ソース参照やDLL参照で修正も使う場合は、同じ版の `ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.dll` を `Analyzer` に追加してください。
+コンパイラーやUnityで診断だけを使う場合は、修正用DLLやWorkspacesを追加する必要はありません。
+
+例として、.NET SDK 10.0.400 では次のコマンドで RAW457 の対象をまとめて修正できます。実行後に差分を確認してください。
+
+```powershell
+dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW457 --severity error
+```
+
 ## 設定してビルドする
 
 導入すると、既定で有効な規則が適用されます。Coreには日本語のXMLコメントや独自の命名・書式規則も含まれます。

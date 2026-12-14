@@ -56,6 +56,18 @@ dotnet test tests/ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests/ReArtW
 CommunityToolkit.Mvvmなども復元する場合は、通常使用するフィードも `--source` で併せて指定してください。
 パッケージを同じバージョンで作り直して検証する場合は、検証プロジェクト専用の `RestorePackagesPath` を指定すると、以前のキャッシュと区別できます。
 
+修正機能を確認する場合は、利用先のコードに `int n    = 1;` を置き、通常のビルドでは RAW457 が報告され、ファイルが変わらないことを確認します。
+次の操作で `int n = 1;` になり、再実行で差分がなく、ビルドで診断が解消することを確認してください。
+
+```powershell
+dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW457 --severity error
+dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW457 --severity error --verify-no-changes
+dotnet build MyProject.csproj --no-restore -warnaserror
+```
+
+.NET SDK 10.0.400 の `dotnet format analyzers` では、ソリューション単位の一括修正に対応する操作が必要です。
+個別の修正はテストで `CodeFixContext` から取得し、変更後のコンパイルと再解析、対象外の範囲が変わっていないことを確認します。
+
 ## 検証結果を残す
 
 実行コマンド、使用したSDK、成功・失敗、未確認の範囲を変更の報告に記載してください。

@@ -42,14 +42,14 @@ dotnet pack ReArtWord.CSharp.SourceCodeQuality.Analyzers.slnx -c Release --no-bu
 
 | 項目 | 内容 |
 | --- | --- |
-| アナライザー本体 | `analyzers/dotnet/cs/` に、そのパッケージのDLL |
+| アナライザー本体 | `analyzers/dotnet/cs/` に、各アナライザーのDLL。Coreには `ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.dll` も格納 |
 | パッケージ説明 | `README.md` |
 | 本体ライセンス | `LICENSE`、`licenses/GPL-3.0.txt`、`NOTICE` |
 | 依存ライブラリの表記 | `THIRD_PARTY_NOTICES.md` |
 | メタデータ | パッケージID、バージョン、著作者、ライセンス、リポジトリURL |
 
 アナライザーのDLLを通常のライブラリ用の `lib/` に置かないでください。
-RoslynのDLLはコンパイラー側が提供するため、パッケージへ同梱しません。
+RoslynとWorkspacesはホストが提供します。これらのDLLや実行時のパッケージ依存が含まれていないことを確認してください。
 MVVM Toolkitは利用先が選択する依存パッケージであり、MVVMアナライザーには同梱しません。
 
 ## 公開前に確認する
