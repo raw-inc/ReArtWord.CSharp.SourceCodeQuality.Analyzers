@@ -3,6 +3,8 @@
 CommunityToolkit.Mvvmを使うViewModelの変更通知、コマンド、画面との依存関係を検査します。
 Coreと併用し、MVVMを実装するプロジェクトへ追加してください。CommunityToolkit.Mvvmは、利用先プロジェクトで別途参照します。
 
+修正対応のホストでは、参照先が確定できる属性の文字列を `nameof` に変更できます。
+
 ## 導入する
 
 利用先の `.csproj` の `ItemGroup` に追加してください。

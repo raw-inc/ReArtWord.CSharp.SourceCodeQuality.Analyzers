@@ -247,6 +247,15 @@
 
 ## テストとカバレッジ
 
+### CommunityToolkit.Mvvm 8.4.2
+
+- 用途：MVVMの属性とコード修正の検証（テストのみで直接参照）
+- 著作者：Microsoft
+- 著作権表記：(c) .NET Foundation and Contributors. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)
+- パッケージ内の関連ファイル：`License.md`、`ThirdPartyNotices.txt`
+
 ### Microsoft.NET.Test.Sdk 17.14.1
 
 - 用途：テストプロジェクト（直接参照）

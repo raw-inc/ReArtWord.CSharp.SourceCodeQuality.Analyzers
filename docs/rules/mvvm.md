@@ -21,7 +21,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | RAWMVVM002 | Error | `SetProperty(...)` を検出し、`ObservableProperty` によるプロパティ定義を要求 |
 | RAWMVVM003 | Error | `SetProperty(...)` を検出し、変更時の処理を `On{Name}Changing`／`On{Name}Changed` へ置くよう案内 |
 | RAWMVVM004 | Error | `OnPropertyChanged(...)` を検出し、依存するプロパティの通知に `NotifyPropertyChangedFor` を要求 |
-| RAWMVVM007 | Error | `NotifyPropertyChangedFor` の文字列引数に `nameof(...)` を要求 |
+| RAWMVVM007 | Error | `NotifyPropertyChangedFor` の文字列引数に `nameof(...)` を要求。修正は参照できるプロパティと文字列の値が一致する引数のみ |
 | RAWMVVM008 | Warning | フィールドの `ObservableProperty` に対して、partialプロパティの利用を提案 |
 | RAWMVVM009 | Error | Observable系の基底型を継承するクラス名に `ViewModel` 接尾辞を要求 |
 | RAWMVVM010 | Error | `ViewModel` で終わるクラスに、Observable系の基底型の継承を要求 |
@@ -42,7 +42,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | ID | 既定 | 検査内容 |
 | --- | --- | --- |
 | RAWMVVM005 | Error | ICommand／RelayCommand系の手動実装を検出し、`RelayCommand` 属性を要求 |
-| RAWMVVM006 | Error | `RelayCommand` の文字列引数に `nameof(...)` を要求 |
+| RAWMVVM006 | Error | `RelayCommand` の文字列引数に `nameof(...)` を要求。修正は `CanExecute` の参照先が一意で、定数値が変わらない場合のみ |
 | RAWMVVM018 | Error | `RelayCommand` 対象メソッド名の `Command` 接尾辞を検出 |
 | RAWMVVM019 | Error | `RelayCommand` 対象メソッドをprivateに限定 |
 | RAWMVVM020 | Error | `RelayCommand` 対象メソッドの戻り値をvoid／Task／ValueTaskに限定 |
