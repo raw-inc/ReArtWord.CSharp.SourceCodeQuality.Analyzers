@@ -36,6 +36,29 @@ internal static class MvvmPropertyRuleAnalyzer
     }
 
     /// <summary>
+    /// Toolkit が生成した実装側に GeneratedCode が付くと、定義側もプロパティ単位の解析から
+    /// 外れるため、手書きの partial クラスから宣言型を検査します。
+    /// </summary>
+    public static void AnalyzePartialPropertyCollections(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax declaration)
+    {
+        if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
+            || !MvvmSyntaxHelper.IsSyntaxTarget(context, declaration))
+        {
+            return;
+        }
+
+        foreach (MemberDeclarationSyntax member in declaration.Members)
+        {
+            if (member is PropertyDeclarationSyntax property
+                && property.Modifiers.Any(SyntaxKind.PartialKeyword)
+                && HasObservablePropertyAttribute(context, property.AttributeLists))
+            {
+                AnalyzeObservablePropertyCollection(context, property.Type);
+            }
+        }
+    }
+
+    /// <summary>
     /// property宣言を検証します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
@@ -51,7 +74,14 @@ internal static class MvvmPropertyRuleAnalyzer
 
         if (HasObservablePropertyAttribute(context, propertyDeclaration.AttributeLists))
         {
-            AnalyzeObservablePropertyCollection(context, propertyDeclaration.Type);
+            // partial クラス側で検査する宣言には重複して報告しません。
+            if (!propertyDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword)
+                || propertyDeclaration.Parent is not ClassDeclarationSyntax owner
+                || !owner.Modifiers.Any(SyntaxKind.PartialKeyword))
+            {
+                AnalyzeObservablePropertyCollection(context, propertyDeclaration.Type);
+            }
+
             return;
         }
 
@@ -114,7 +144,7 @@ internal static class MvvmPropertyRuleAnalyzer
         TypeSyntax typeSyntax)
     {
         ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax, context.CancellationToken).Type;
-        if (!MvvmViewModelSymbolHelper.IsObservablePropertyEnumerableType(typeSymbol))
+        if (!MvvmViewModelSymbolHelper.IsObservablePropertyEnumerableType(typeSymbol, context.Compilation))
         {
             return;
         }

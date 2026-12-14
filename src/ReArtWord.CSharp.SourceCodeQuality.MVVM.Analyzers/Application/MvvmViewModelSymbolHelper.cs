@@ -12,7 +12,6 @@ internal static class MvvmViewModelSymbolHelper
     private static readonly string SystemComponentModelNamespace = string.Concat("System", ".ComponentModel");
     private static readonly string SystemCollectionsNamespace = string.Concat("System", ".Collections");
     private static readonly string GenericNamespace = string.Concat("System.Collections", ".Generic");
-    private static readonly string ObjectModelNamespace = string.Concat("System.Collections", ".ObjectModel");
     private static readonly string TasksNamespace = string.Concat("System.Threading", ".Tasks");
     private static readonly string ViewModelSuffix = string.Concat("View", "Model");
     private static readonly string NotifyPropertyChangedInterfaceName = string.Concat("INotifyProperty", "Changed");
@@ -23,8 +22,6 @@ internal static class MvvmViewModelSymbolHelper
     private static readonly string ServiceSuffix = string.Concat("Ser", "vice");
     private static readonly string TaskTypeName = string.Concat("Ta", "sk");
     private static readonly string ValueTaskTypeName = string.Concat("Value", "Task");
-    private static readonly string ObservableCollectionTypeName = string.Concat("Observable", "Collection");
-    private static readonly string ReadOnlyObservableCollectionTypeName = string.Concat("ReadOnlyObservable", "Collection");
     private static readonly string EnumerableTypeName = string.Concat("IEnum", "erable");
     private static readonly string ReadOnlyListTypeName = string.Concat("IReadOnly", "List");
 
@@ -144,25 +141,27 @@ internal static class MvvmViewModelSymbolHelper
     }
 
     /// <summary>
-    /// 型がObservablePropertyで警告対象の列挙型か判定します。
+    /// ObservableProperty の宣言型が項目の変更を通知できないコレクションか判定します。
     /// </summary>
     /// <param name="typeSymbol">対象型です。</param>
-    /// <returns>警告対象の場合は <see langword="true" /> を返します。</returns>
-    public static bool IsObservablePropertyEnumerableType(ITypeSymbol? typeSymbol)
+    /// <param name="compilation">解析対象のコンパイルです。</param>
+    /// <returns>通知コレクションへの変更を提案する場合は true を返します。</returns>
+    public static bool IsObservablePropertyEnumerableType(ITypeSymbol? typeSymbol, Compilation compilation)
     {
-        if (typeSymbol is not INamedTypeSymbol namedType)
+        if (typeSymbol is not INamedTypeSymbol namedType || namedType.SpecialType == SpecialType.System_String)
         {
             return false;
         }
 
-        INamedTypeSymbol originalType = namedType.OriginalDefinition;
-        if (IsObservableCollectionType(originalType))
+        // 通知コレクションの派生型や、独自に項目変更を通知する型も除外します。
+        INamedTypeSymbol? notification = compilation.GetTypeByMetadataName("System.Collections.Specialized.INotifyCollectionChanged");
+        if (notification is not null && namedType.AllInterfaces.Contains(notification, SymbolEqualityComparer.Default))
         {
             return false;
         }
 
-        return IsEnumerableType(originalType)
-            || originalType.AllInterfaces.Any(static interfaceSymbol => IsEnumerableType(interfaceSymbol.OriginalDefinition));
+        return IsEnumerableType(namedType.OriginalDefinition)
+            || namedType.AllInterfaces.Any(static item => IsEnumerableType(item.OriginalDefinition));
     }
 
     /// <summary>
@@ -266,18 +265,6 @@ internal static class MvvmViewModelSymbolHelper
     private static bool HasServiceSuffix(string name)
     {
         return name.EndsWith(ServiceSuffix, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// 型が通知可能コレクション型か判定します。
-    /// </summary>
-    /// <param name="typeSymbol">対象型です。</param>
-    /// <returns>通知可能コレクション型の場合は <see langword="true" /> を返します。</returns>
-    private static bool IsObservableCollectionType(INamedTypeSymbol typeSymbol)
-    {
-        return typeSymbol.ContainingNamespace.ToDisplayString().Equals(ObjectModelNamespace, StringComparison.Ordinal)
-            && (typeSymbol.Name.Equals(ObservableCollectionTypeName, StringComparison.Ordinal)
-                || typeSymbol.Name.Equals(ReadOnlyObservableCollectionTypeName, StringComparison.Ordinal));
     }
 
     /// <summary>
