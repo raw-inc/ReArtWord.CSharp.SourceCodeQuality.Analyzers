@@ -14,8 +14,6 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DateTimeUsageAnalyzer : DiagnosticAnalyzer
 {
-    private const string DateTimeMetadataName = "System.DateTime";
-
     /// <summary>
     /// サポートする診断定義を取得します。
     /// </summary>
@@ -82,33 +80,14 @@ public sealed class DateTimeUsageAnalyzer : DiagnosticAnalyzer
     /// <returns>DateTime参照の場合は <see langword="true" /> を返します。</returns>
     private static bool IsDateTimeReference(SyntaxNodeAnalysisContext context, IdentifierNameSyntax identifierName)
     {
-        SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(identifierName, context.CancellationToken);
-        ISymbol? symbol = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
-
-        if (symbol is IAliasSymbol aliasSymbol)
+        // var は推論結果の型に束縛されますが、型名を明示した箇所ではありません。
+        if (identifierName.IsVar && context.SemanticModel.GetAliasInfo(identifierName, context.CancellationToken) is null)
         {
-            return aliasSymbol.Target is ITypeSymbol aliasTarget
-                && IsDateTimeType(context.SemanticModel.Compilation, aliasTarget);
+            return false;
         }
 
-        if (symbol is ITypeSymbol typeSymbol)
-        {
-            return IsDateTimeType(context.SemanticModel.Compilation, typeSymbol);
-        }
-
-        TypeInfo typeInfo = context.SemanticModel.GetTypeInfo(identifierName, context.CancellationToken);
-        return IsDateTimeType(context.SemanticModel.Compilation, typeInfo.Type);
-    }
-
-    /// <summary>
-    /// DateTime型か判定します。
-    /// </summary>
-    /// <param name="compilation">コンパイル情報です。</param>
-    /// <param name="typeSymbol">型シンボルです。</param>
-    /// <returns>DateTime型の場合は <see langword="true" /> を返します。</returns>
-    private static bool IsDateTimeType(Compilation compilation, ITypeSymbol? typeSymbol)
-    {
-        INamedTypeSymbol? dateTimeType = compilation.GetTypeByMetadataName(DateTimeMetadataName);
-        return SymbolEqualityComparer.Default.Equals(typeSymbol, dateTimeType);
+        ISymbol? symbol = context.SemanticModel.GetSymbolInfo(identifierName, context.CancellationToken).Symbol;
+        return symbol is ITypeSymbol { SpecialType: SpecialType.System_DateTime }
+            or IAliasSymbol { Target: ITypeSymbol { SpecialType: SpecialType.System_DateTime } };
     }
 }

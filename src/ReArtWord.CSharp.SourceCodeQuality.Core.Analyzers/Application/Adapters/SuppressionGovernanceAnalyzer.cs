@@ -1,6 +1,3 @@
-using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -9,7 +6,6 @@ using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Configuration;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
-using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Domain.Configuration;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 
@@ -19,10 +15,6 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
 {
-    private static readonly Regex TokenRegex = new(
-        @"\$\([^)]+\)|[A-Za-z]+[0-9]{3,4}[A-Za-z]?",
-        RegexOptions.Compiled);
-
     private static readonly string[] DefaultAllowedNoWarnCodes =
     [
         "CS1591",
@@ -79,18 +71,18 @@ public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            foreach (Match token in ExtractNoWarnTokens(sourceText, context.CancellationToken))
+            foreach ((string id, TextSpan span) in NoWarnDiagnosticIds.Read(sourceText, context.CancellationToken))
             {
-                if (allowedNoWarnCodes.Contains(token.Value))
+                if (allowedNoWarnCodes.Contains(id))
                 {
                     continue;
                 }
 
-                Location location = CreateLocation(additionalFile.Path, sourceText, token.Index, token.Length);
+                Location location = Location.Create(additionalFile.Path, span, sourceText.Lines.GetLinePositionSpan(span));
                 Diagnostic diagnostic = Diagnostic.Create(
                     DiagnosticCatalog.NoWarnGovernanceRule,
                     location,
-                    token.Value);
+                    id);
 
                 context.ReportDiagnostic(diagnostic);
             }
@@ -145,64 +137,6 @@ public sealed class SuppressionGovernanceAnalyzer : DiagnosticAnalyzer
         return path.EndsWith(".props", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith(".targets", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// NoWarn要素のテキストから診断IDを抽出します。
-    /// </summary>
-    /// <param name="sourceText">設定ファイルの内容です。</param>
-    /// <param name="cancellationToken">キャンセルトークンです。</param>
-    /// <returns>元のファイル上の位置を含む診断IDの一致結果です。</returns>
-    private static IEnumerable<Match> ExtractNoWarnTokens(SourceText sourceText, CancellationToken cancellationToken)
-    {
-        string content = sourceText.ToString();
-        XDocument? document = AnalyzerConfigurationReader.ReadConfigurationDocument(content, LoadOptions.SetLineInfo);
-        if (document is null)
-        {
-            yield break;
-        }
-
-        foreach (XElement element in document.Descendants())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!element.Name.LocalName.Equals("NoWarn", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            foreach (XText text in element.Nodes().OfType<XText>())
-            {
-                // XMLの読み込みで改行や文字参照の長さが変わるため、元の文字列をノードごとに検査します。
-                IXmlLineInfo position = text;
-                int start = sourceText.Lines[position.LineNumber - 1].Start + position.LinePosition - 1;
-                int end = text is XCData
-                    ? content.IndexOf("]]>", start, StringComparison.Ordinal)
-                    : content.IndexOf('<', start);
-
-                for (Match token = TokenRegex.Match(content, start, end - start); token.Success; token = token.NextMatch())
-                {
-                    if (DiagnosticIdPolicy.IsValidDiagnosticId(token.Value))
-                    {
-                        yield return token;
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// 追加ファイル上の診断位置を生成します。
-    /// </summary>
-    /// <param name="path">ファイルパスです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="start">開始オフセットです。</param>
-    /// <param name="length">長さです。</param>
-    /// <returns>生成された位置情報です。</returns>
-    private static Location CreateLocation(string path, SourceText sourceText, int start, int length)
-    {
-        TextSpan span = new(start, length);
-        LinePositionSpan lineSpan = sourceText.Lines.GetLinePositionSpan(span);
-        return Location.Create(path, span, lineSpan);
     }
 
     /// <summary>
