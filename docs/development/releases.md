@@ -42,7 +42,7 @@ dotnet pack ReArtWord.CSharp.SourceCodeQuality.Analyzers.slnx -c Release --no-bu
 
 | 項目 | 内容 |
 | --- | --- |
-| アナライザー本体 | `analyzers/dotnet/cs/` に、各アナライザーのDLL。Coreには `ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.dll` も格納 |
+| アナライザー本体 | `analyzers/dotnet/cs/` に、各アナライザーのDLL。Core・MVVM にはそれぞれの `ReArtWord.CSharp.SourceCodeQuality.<種類>.CodeFixes.dll` も格納 |
 | パッケージ説明 | `README.md` |
 | 本体ライセンス | `LICENSE`、`licenses/GPL-3.0.txt`、`NOTICE` |
 | 依存ライブラリの表記 | `THIRD_PARTY_NOTICES.md` |

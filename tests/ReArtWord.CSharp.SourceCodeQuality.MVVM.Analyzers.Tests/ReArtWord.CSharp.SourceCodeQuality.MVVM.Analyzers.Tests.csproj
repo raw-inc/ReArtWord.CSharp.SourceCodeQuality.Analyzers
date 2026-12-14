@@ -9,6 +9,10 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="CommunityToolkit.Mvvm" PrivateAssets="all" GeneratePathProperty="true" ExcludeAssets="all" />
+    <None Include="$(PkgCommunityToolkit_Mvvm)\lib\net8.0\CommunityToolkit.Mvvm.dll"
+          Link="Fixtures\CommunityToolkit.Mvvm.dll" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -19,6 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes\ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.csproj" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests\CodeFixes\CodeFixTest.cs" Link="CodeFixes\CodeFixTest.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

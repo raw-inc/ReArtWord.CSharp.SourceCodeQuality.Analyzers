@@ -113,6 +113,7 @@ MVVMまたはRazorを使う場合は、CoreのDLLに加えて該当するDLLを�
 
 修正用DLLを同梱したパッケージでは、対応するホストで診断から修正候補を選べます。通常のビルドでソースは変わりません。
 ソース参照やDLL参照で修正も使う場合は、同じ版の `ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.dll` を `Analyzer` に追加してください。
+MVVMの修正を使う場合は、MVVMのパッケージを使うか、`ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.dll` を同様に追加してください。Toolkitは利用先で参照します。
 コンパイラーやUnityで診断だけを使う場合は、修正用DLLやWorkspacesを追加する必要はありません。
 
 例として、.NET SDK 10.0.400 では次のコマンドで RAW457 の対象をまとめて修正できます。実行後に差分を確認してください。
