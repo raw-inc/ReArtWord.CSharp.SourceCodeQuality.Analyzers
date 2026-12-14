@@ -30,82 +30,45 @@ internal static class CommaSeparatorSpacingAnalysis
                 continue;
             }
 
-            AnalyzeBeforeSpacing(context, sourceText, token);
-            AnalyzeAfterSpacing(context, sourceText, token);
+            if (HasUnexpectedSpaceBefore(sourceText, token) || HasIncorrectSpaceAfter(sourceText, token))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    DiagnosticCatalog.CommaSeparatorSpacingRule,
+                    token.GetLocation()));
+            }
         }
     }
 
     /// <summary>
-    /// カンマ直前のSpaceを解析します。
+    /// カンマの直前に余分な空白があるか確認します。
     /// </summary>
-    /// <param name="context">構文ノード解析コンテキストです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="commaToken">カンマトークンです。</param>
-    private static void AnalyzeBeforeSpacing(
-        SyntaxNodeAnalysisContext context,
-        SourceText sourceText,
-        SyntaxToken commaToken)
+    private static bool HasUnexpectedSpaceBefore(SourceText sourceText, SyntaxToken commaToken)
     {
-        SyntaxToken previousToken = commaToken.GetPreviousToken();
-        if (SpacingSyntaxHelper.IsMissingOrEndOfFile(previousToken))
+        SyntaxToken previous = commaToken.GetPreviousToken();
+        if (SpacingSyntaxHelper.IsMissingOrEndOfFile(previous)
+            || !SpacingSyntaxHelper.IsSameLine(sourceText, previous.Span.End, commaToken.SpanStart))
         {
-            return;
+            return false;
         }
 
-        if (!SpacingSyntaxHelper.IsSameLine(sourceText, previousToken.Span.End, commaToken.SpanStart))
-        {
-            return;
-        }
-
-        string gapText = SpacingSyntaxHelper.GetGapText(sourceText, previousToken.Span.End, commaToken.SpanStart);
-        if (gapText.Length == 0 || !SpacingSyntaxHelper.IsWhitespaceOnly(gapText))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(
-            Diagnostic.Create(
-                DiagnosticCatalog.CommaSeparatorSpacingRule,
-                commaToken.GetLocation()));
+        string gap = SpacingSyntaxHelper.GetGapText(sourceText, previous.Span.End, commaToken.SpanStart);
+        return gap.Length != 0 && SpacingSyntaxHelper.IsWhitespaceOnly(gap);
     }
 
     /// <summary>
-    /// カンマ直後のSpaceを解析します。
+    /// 同じ行に次の要素がある場合に、カンマの直後が半角スペース1個か確認します。
     /// </summary>
-    /// <param name="context">構文ノード解析コンテキストです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="commaToken">カンマトークンです。</param>
-    private static void AnalyzeAfterSpacing(
-        SyntaxNodeAnalysisContext context,
-        SourceText sourceText,
-        SyntaxToken commaToken)
+    private static bool HasIncorrectSpaceAfter(SourceText sourceText, SyntaxToken commaToken)
     {
-        SyntaxToken nextToken = commaToken.GetNextToken();
-        if (SpacingSyntaxHelper.IsMissingOrEndOfFile(nextToken) || IsClosingDelimiter(nextToken))
+        SyntaxToken next = commaToken.GetNextToken();
+        if (SpacingSyntaxHelper.IsMissingOrEndOfFile(next) || IsClosingDelimiter(next)
+            || !SpacingSyntaxHelper.IsSameLine(sourceText, commaToken.Span.End, next.SpanStart))
         {
-            return;
+            return false;
         }
 
-        if (!SpacingSyntaxHelper.IsSameLine(sourceText, commaToken.Span.End, nextToken.SpanStart))
-        {
-            return;
-        }
-
-        string gapText = SpacingSyntaxHelper.GetGapText(sourceText, commaToken.Span.End, nextToken.SpanStart);
-        if (gapText == " ")
-        {
-            return;
-        }
-
-        if (gapText.Length > 0 && !SpacingSyntaxHelper.IsWhitespaceOnly(gapText))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(
-            Diagnostic.Create(
-                DiagnosticCatalog.CommaSeparatorSpacingRule,
-                commaToken.GetLocation()));
+        string gap = SpacingSyntaxHelper.GetGapText(sourceText, commaToken.Span.End, next.SpanStart);
+        return gap != " " && SpacingSyntaxHelper.IsWhitespaceOnly(gap);
     }
 
     /// <summary>
