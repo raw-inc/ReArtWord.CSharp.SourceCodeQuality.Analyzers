@@ -49,6 +49,7 @@ public sealed class ComparisonDirectionCodeFixProvider : CodeFixProvider
         }
 
         SyntaxNode root = await model.SyntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false);
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<TextSpan, TextChange> changes = [];
         Dictionary<TextSpan, IBinaryOperation> originals = [];
@@ -65,7 +66,8 @@ public sealed class ComparisonDirectionCodeFixProvider : CodeFixProvider
 
             TextSpan before = TextSpan.FromBounds(comparison.Left.Span.End, token.SpanStart);
             TextSpan after = TextSpan.FromBounds(token.Span.End, comparison.Right.SpanStart);
-            if (!string.IsNullOrWhiteSpace(text.ToString(before)) || !string.IsNullOrWhiteSpace(text.ToString(after)))
+            if (caller.IsCaptured(root, token.Span) || !string.IsNullOrWhiteSpace(text.ToString(before))
+                || !string.IsNullOrWhiteSpace(text.ToString(after)))
             {
                 continue;
             }

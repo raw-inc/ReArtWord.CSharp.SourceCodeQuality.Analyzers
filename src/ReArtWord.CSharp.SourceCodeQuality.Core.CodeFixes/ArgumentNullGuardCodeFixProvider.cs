@@ -45,8 +45,10 @@ public sealed class ArgumentNullGuardCodeFixProvider : CodeFixProvider
         }
 
         SyntaxNode root = await model.SyntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false);
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         SyntaxToken token = root.FindToken(diagnostics[0].Location.SourceSpan.Start);
-        if (token.Parent?.FirstAncestorOrSelf<ObjectCreationExpressionSyntax>() is not
+        if (caller.IsCaptured(root, token.Span)
+            || token.Parent?.FirstAncestorOrSelf<ObjectCreationExpressionSyntax>() is not
                 { Parent: ThrowStatementSyntax statement, Initializer: null, ArgumentList.Arguments.Count: 1 } creation
             || model.GetOperation(creation, cancellationToken) is not IObjectCreationOperation
                 { Constructor: { Parameters.Length: 1 } constructor } operation

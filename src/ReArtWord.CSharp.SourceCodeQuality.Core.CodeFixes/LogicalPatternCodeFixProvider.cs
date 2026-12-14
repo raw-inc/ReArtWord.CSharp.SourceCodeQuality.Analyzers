@@ -42,7 +42,8 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null)
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
         {
             return null;
         }
@@ -51,7 +52,7 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
         foreach (Diagnostic diagnostic in diagnostics)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (diagnostic.Location.SourceTree == root.SyntaxTree
+            if (diagnostic.Location.SourceTree == root.SyntaxTree && !caller.IsCaptured(root, diagnostic.Location.SourceSpan)
                 && root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true) is BinaryPatternSyntax pattern
                 && IsTarget(pattern) && !pattern.ContainsDiagnostics && !pattern.ContainsDirectives && FitsDepthLimit(pattern))
             {
@@ -67,7 +68,7 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
         SyntaxNode updated = root.ReplaceNodes(targets, static (_, pattern) =>
             SyntaxFactory.ParenthesizedPattern(pattern.WithoutTrivia()).WithTriviaFrom(pattern));
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        Document candidate = document.WithText(KeepConditionalColumns(root, text, updated, cancellationToken));
+        Document candidate = document.WithText(KeepConditionalColumns(root, text, updated, caller, cancellationToken));
         SyntaxNode? parsed = await candidate.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         return parsed is not null && Shape(updated).SequenceEqual(Shape(parsed)) ? candidate : null;
 
@@ -78,7 +79,8 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
     /// <summary>
     /// 括弧を追加した行の疑問符と同じ桁数だけ、対応するコロンも右に移動します。
     /// </summary>
-    private static SourceText KeepConditionalColumns(SyntaxNode root, SourceText before, SyntaxNode updated, CancellationToken token)
+    private static SourceText KeepConditionalColumns(
+        SyntaxNode root, SourceText before, SyntaxNode updated, CallerArgumentExpressionGuard caller, CancellationToken token)
     {
         SourceText after = updated.GetText();
         var original = root.DescendantNodes().OfType<ConditionalExpressionSyntax>();
@@ -103,6 +105,7 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
             shifts.TryGetValue(question.Line, out int inherited);
             int shift = question.Character - oldQuestion.Character + inherited;
             if (shift > 0 && question.Line != line.LineNumber
+                && !caller.IsCaptured(root, pair.Original.ColonToken.Span)
                 && after.ToString(TextSpan.FromBounds(line.Start, colon)).All(static c => c == ' '))
             {
                 changes.Add(new TextChange(new TextSpan(colon, 0), new string(' ', shift)));
