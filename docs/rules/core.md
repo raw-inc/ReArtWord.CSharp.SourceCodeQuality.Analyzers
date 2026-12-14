@@ -187,7 +187,7 @@ foreach (int number in numbers)
 | RAW420 | Error | テストも含む | `var` を、型が自明な場合や匿名型などに限定 |
 | RAW421 | Error | テストも含む | プリミティブ型を推論する `var` を検出。boolと型付き静的メンバーによる初期化は除外 |
 | RAW430 | Error | テストも含む | メンバー間と属性リストの空行を検査 |
-| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出 |
+| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出。文字列・コメント・無効コード内は除外 |
 | RAW440 | Error | テストも含む | `while (true)` を検出 |
 | RAW441 | Error | テストも含む | for／foreach／whileの本体に波括弧を要求 |
 | RAW442 | Error | テストも含む | if／else if／elseの各分岐に波括弧を要求 |
