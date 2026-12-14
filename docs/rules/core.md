@@ -168,7 +168,7 @@ foreach (int number in numbers)
 | RAW311 | Error | テストを除く | `SuppressMessage` の直前に「抑制理由」を含むコメントを要求 |
 | RAW320 | Error | テストも含む | `TODO`／`FIXME`／`FYI` の後に日本語の理由を要求 |
 | RAW321 | Error | テストも含む | `NotImplementedException` の使用箇所に、対応内容を示す作業コメントを要求 |
-| RAW322 | Error | テストも含む | `#if FALSE` などで無効化する箇所の直前に、`TODO`／`FIXME` コメントを要求 |
+| RAW322 | Error | テストも含む | `#if FALSE` などの直前に `TODO`／`FIXME` コメントを要求。不足時は `#` から条件の末尾までを示す |
 | RAW330 | Warning | テストも含む | catch内の `throw;` による再スローを検出 |
 | RAW331 | Error | テストも含む | `Exception` の直接throwを検出 |
 | RAW332 | Error | テストも含む | catchで受け取った変数を `throw ex;` の形式で再スローする処理を検出 |
