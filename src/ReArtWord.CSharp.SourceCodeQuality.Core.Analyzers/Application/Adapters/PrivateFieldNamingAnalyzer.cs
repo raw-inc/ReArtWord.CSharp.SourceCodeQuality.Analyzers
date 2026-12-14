@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
@@ -33,85 +35,57 @@ public sealed class PrivateFieldNamingAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSymbolAction(AnalyzeField, SymbolKind.Field);
+        context.RegisterSyntaxNodeAction(AnalyzeFile, SyntaxKind.CompilationUnit);
     }
 
     /// <summary>
-    /// フィールド命名を解析します。
+    /// ファイルの設定を一度だけ確認し、対象フィールドを宣言順に検査します。
     /// </summary>
-    /// <param name="context">シンボル解析コンテキストです。</param>
-    private static void AnalyzeField(SymbolAnalysisContext context)
+    private static void AnalyzeFile(SyntaxNodeAnalysisContext context)
     {
-        if (context.Symbol is not IFieldSymbol fieldSymbol)
+        SyntaxTree tree = context.Node.SyntaxTree;
+        if (!ProductionCodeFilter.IsProductionCode(tree, context.Compilation))
         {
             return;
         }
 
-        if (!PrivateFieldNamingPolicy.IsTarget(fieldSymbol))
+        DiagnosticDescriptor withPrefix = DiagnosticCatalog.PrivateFieldNamingWithUnderscoreRule;
+        DiagnosticDescriptor withoutPrefix = DiagnosticCatalog.PrivateFieldNamingWithoutUnderscoreRule;
+        bool withUnderscore = PrivateFieldNamingPolicy.IsEnabled(withPrefix, tree, context.Compilation, context.CancellationToken);
+        bool withoutUnderscore = PrivateFieldNamingPolicy.IsEnabled(withoutPrefix, tree, context.Compilation, context.CancellationToken);
+        if (!withUnderscore && !withoutUnderscore)
         {
             return;
         }
 
-        Location? reportLocation = GetReportLocation(fieldSymbol, context);
-        if (reportLocation?.SourceTree is not SyntaxTree syntaxTree)
+        IEnumerable<SyntaxNode> declarations = context.Node.DescendantNodes(
+            static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax);
+        foreach (FieldDeclarationSyntax declaration in declarations.OfType<FieldDeclarationSyntax>())
         {
-            return;
-        }
-
-        bool withUnderscore = PrivateFieldNamingPolicy.IsEnabled(
-            DiagnosticCatalog.PrivateFieldNamingWithUnderscoreRule, syntaxTree, context.Compilation, context.CancellationToken);
-        bool withoutUnderscore = PrivateFieldNamingPolicy.IsEnabled(
-            DiagnosticCatalog.PrivateFieldNamingWithoutUnderscoreRule, syntaxTree, context.Compilation, context.CancellationToken);
-        if (withUnderscore && withoutUnderscore)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(DiagnosticCatalog.PrivateFieldNamingConflictRule, reportLocation));
-            return;
-        }
-
-        string fieldName = fieldSymbol.Name;
-        if (withUnderscore && !IsLowerCamelCaseWithLeadingUnderscore(fieldName))
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.PrivateFieldNamingWithUnderscoreRule,
-                    reportLocation,
-                    fieldName));
-        }
-
-        if (withoutUnderscore && !IsLowerCamelCaseWithoutLeadingUnderscore(fieldName))
-        {
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    DiagnosticCatalog.PrivateFieldNamingWithoutUnderscoreRule,
-                    reportLocation,
-                    fieldName));
-        }
-    }
-
-    /// <summary>
-    /// 診断報告位置を取得します。
-    /// </summary>
-    /// <param name="fieldSymbol">対象フィールドです。</param>
-    /// <param name="context">シンボル解析コンテキストです。</param>
-    /// <returns>報告可能な位置です。取得できない場合は <see langword="null" /> を返します。</returns>
-    private static Location? GetReportLocation(IFieldSymbol fieldSymbol, SymbolAnalysisContext context)
-    {
-        foreach (Location location in fieldSymbol.Locations)
-        {
-            if (!location.IsInSource || location.SourceTree is null)
+            foreach (VariableDeclaratorSyntax variable in declaration.Declaration.Variables)
             {
-                continue;
-            }
+                if (context.SemanticModel.GetDeclaredSymbol(variable, context.CancellationToken) is not IFieldSymbol field
+                    || !PrivateFieldNamingPolicy.IsTarget(field))
+                {
+                    continue;
+                }
 
-            if (!ProductionCodeFilter.IsProductionCode(location.SourceTree, context.Compilation))
-            {
-                continue;
-            }
+                if (withUnderscore && withoutUnderscore)
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(DiagnosticCatalog.PrivateFieldNamingConflictRule, variable.Identifier.GetLocation()));
+                    return;
+                }
 
-            return location;
+                bool valid = withUnderscore
+                    ? IsLowerCamelCaseWithLeadingUnderscore(field.Name)
+                    : IsLowerCamelCaseWithoutLeadingUnderscore(field.Name);
+                if (!valid)
+                {
+                    DiagnosticDescriptor rule = withUnderscore ? withPrefix : withoutPrefix;
+                    context.ReportDiagnostic(Diagnostic.Create(rule, variable.Identifier.GetLocation(), field.Name));
+                }
+            }
         }
-
-        return null;
     }
 
     /// <summary>
