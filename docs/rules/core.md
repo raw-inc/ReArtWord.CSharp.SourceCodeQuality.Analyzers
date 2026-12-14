@@ -13,19 +13,24 @@ v1.2.0では80種類の規則を提供します。既定値が `Error` の規則
 
 生成コードと `obj` 配下は対象外です。`.g.cs`、`.g.i.cs`、`.designer.cs`、`.generated.cs`、`AssemblyInfo.cs` も除外します。
 `RAW301` は、`AdditionalFiles` に登録した `.props`、`.targets`、`.csproj` の `NoWarn` を検査します。
+文字参照を含む診断IDは展開後の値で判定し、元の XML 上の位置を示します。
 XMLコメント内の要素や診断IDは対象外です。XMLが不正なファイルやDTDを含むファイルは検査しません。
 
 規則ごとに対象の.NETバージョンや構文上の条件があります。該当する条件は検査内容の欄に記載しています。
 
 ### Unityでの適用範囲
 
-[`TargetArchitecture` に `Unity` を指定](../guides/configuration.md#unity向けに設定する)し、Unityの型を参照している場合は、次の例外を適用します。
+[`TargetArchitecture` に `Unity` を指定](../guides/configuration.md#unity向けに設定する)すると、次の例外を適用します。
 
 | 規則 | 検査から除外するもの |
 | --- | --- |
 | RAW170 | `MonoBehaviour`・`ScriptableObject` の派生型や `[Serializable]` の型で、Unityが保存するコレクションフィールド |
+| RAW174・RAW175 | `[Serializable]` を付けた型や、`[SerializeReference]` の参照先など、Unity が保存する型 |
 | RAW460 | `UnityEngine.Object` の比較演算子を使うnull判定。破棄済みのオブジェクトを判定するため |
 | RAW601・RAW610・RAW611 | `Start()`、`Update()`、`Awake()` など、宣言元の型とシグネチャがUnityのメッセージに一致するメソッド |
+
+`RAW174`・`RAW175` では、Unity のアセンブリを参照していなくても、`[Serializable]` を付けた型を除外します。
+保存先のフィールドや Unity 固有の演算子・メッセージを判定するには、該当する Unity の型を参照できる必要があります。
 
 `RAW170` は、公開範囲、`[SerializeField]`・`[SerializeReference]` の指定、要素の型を調べます。
 staticフィールドや `[NonSerialized]` の付いたフィールド、通常のプロパティは引き続き検査します。
@@ -50,7 +55,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW152 | Error | テストを除く | class／structと同じファイルに宣言したrecordの、別ファイルからの参照を検出 |
 | RAW160 | Warning | テストを除く | public asyncメソッドがEnumerable系の型を返す場合に、`IAsyncEnumerable` の利用を提案。.NET 6以降が対象 |
 | RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
-| RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
+| RAW171 | Warning | テストを除く | 別名を含む `DateTime` の型名を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
 | RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
@@ -187,7 +192,7 @@ foreach (int number in numbers)
 | RAW420 | Error | テストも含む | `var` を、型が自明な場合や匿名型などに限定 |
 | RAW421 | Error | テストも含む | プリミティブ型を推論する `var` を検出。boolと型付き静的メンバーによる初期化は除外 |
 | RAW430 | Error | テストも含む | メンバー間と属性リストの空行を検査 |
-| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出 |
+| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出。文字列・コメント・無効コード内は除外 |
 | RAW440 | Error | テストも含む | `while (true)` を検出 |
 | RAW441 | Error | テストも含む | for／foreach／whileの本体に波括弧を要求 |
 | RAW442 | Error | テストも含む | if／else if／elseの各分岐に波括弧を要求 |
