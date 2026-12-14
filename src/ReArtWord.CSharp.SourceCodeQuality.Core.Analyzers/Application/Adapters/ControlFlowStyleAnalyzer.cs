@@ -87,7 +87,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.LoopBraceRequiredRule,
-                    whileStatement.Statement.GetLocation()));
+                    GetUnbracedBodyLocation(whileStatement.Statement)));
         }
     }
 
@@ -120,7 +120,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.LoopBraceRequiredRule,
-                    forStatement.Statement.GetLocation()));
+                    GetUnbracedBodyLocation(forStatement.Statement)));
         }
     }
 
@@ -148,7 +148,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(
             Diagnostic.Create(
                 DiagnosticCatalog.LoopBraceRequiredRule,
-                forEachStatement.Statement.GetLocation()));
+                GetUnbracedBodyLocation(forEachStatement.Statement)));
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     DiagnosticCatalog.IfElseBraceRequiredRule,
-                    ifStatement.Statement.GetLocation()));
+                    GetUnbracedBodyLocation(ifStatement.Statement)));
         }
 
         if (ifStatement.Else is null
@@ -194,7 +194,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(
             Diagnostic.Create(
                 DiagnosticCatalog.IfElseBraceRequiredRule,
-                ifStatement.Else.Statement.GetLocation()));
+                GetUnbracedBodyLocation(ifStatement.Else.Statement)));
 
         AnalyzeElseIfChainSwitchRequirement(context, ifStatement);
     }
@@ -322,6 +322,18 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
     {
         Optional<object?> constantValue = context.SemanticModel.GetConstantValue(condition, context.CancellationToken);
         return constantValue is { HasValue: true, Value: bool booleanValue } && !booleanValue;
+    }
+
+    /// <summary>
+    /// 複数行の本体では、内側のブロックや引数に下線が広がらないように先頭だけを示します。
+    /// </summary>
+    private static Location GetUnbracedBodyLocation(StatementSyntax statement)
+    {
+        Location location = statement.GetLocation();
+        FileLinePositionSpan span = location.GetLineSpan();
+        return span.StartLinePosition.Line == span.EndLinePosition.Line
+            ? location
+            : statement.GetFirstToken().GetLocation();
     }
 
     /// <summary>
