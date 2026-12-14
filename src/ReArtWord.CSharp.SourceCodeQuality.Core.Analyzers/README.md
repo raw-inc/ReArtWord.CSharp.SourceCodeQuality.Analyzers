@@ -20,6 +20,8 @@ XMLコメントの検査には、`.csproj` または `Directory.Build.props` の
 ソース参照・DLL参照を含む手順は[導入する](https://github.com/raw-inc/ReArtWord.CSharp.SourceCodeQuality.Analyzers/blob/main/docs/guides/installation.md)を参照してください。
 v1.2.0は.NET SDK 10.0.400で検証しています。
 
+修正対応のホストでは RAW457 の連続スペースを修正できます。ビルド時にソースを書き換えることはありません。
+
 ## ルールと設定
 
 - [Coreのルール一覧](https://github.com/raw-inc/ReArtWord.CSharp.SourceCodeQuality.Analyzers/blob/main/docs/rules/core.md)
