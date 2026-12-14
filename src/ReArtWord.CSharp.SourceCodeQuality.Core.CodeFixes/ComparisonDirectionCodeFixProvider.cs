@@ -58,7 +58,8 @@ public sealed class ComparisonDirectionCodeFixProvider : CodeFixProvider
             if (diagnostic.Location.SourceTree != root.SyntaxTree || token.Parent is not BinaryExpressionSyntax comparison
                 || token.Kind() is not (SyntaxKind.GreaterThanToken or SyntaxKind.GreaterThanEqualsToken)
                 || comparison.Ancestors().Any(static n => n is AnonymousFunctionExpressionSyntax or ArgumentSyntax)
-                || model.GetOperation(comparison, cancellationToken) is not IBinaryOperation operation || !CanSwap(operation))
+                || model.GetOperation(comparison, cancellationToken) is not IBinaryOperation operation || !CanSwap(operation)
+                || IsInExpressionTree(operation, model.Compilation))
             {
                 continue;
             }
@@ -105,6 +106,24 @@ public sealed class ComparisonDirectionCodeFixProvider : CodeFixProvider
         }
 
         return candidate;
+    }
+
+    /// <summary>
+    /// クエリ構文の where や select から暗黙に作られるラムダも、式ツリーに変換される場合は変更しません。
+    /// </summary>
+    private static bool IsInExpressionTree(IBinaryOperation comparison, Compilation compilation)
+    {
+        for (IOperation? parent = comparison.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is IConversionOperation { Type: INamedTypeSymbol { Name: "Expression", Arity: 1 } type }
+                && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition,
+                    compilation.GetTypeByMetadataName("System.Linq.Expressions.Expression`1")))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
