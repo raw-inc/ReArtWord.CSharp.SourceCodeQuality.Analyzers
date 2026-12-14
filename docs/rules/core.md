@@ -44,8 +44,8 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW102 | Error | テストを除く | class／structのフィールドをprivateに限定。.NET 6以降が対象。定数と構造体の配置互換が必要な宣言は除外 |
 | RAW110 | Error | テストを除く | structの等値性を実装する場合、`Equals(object)`、`Equals(T)`、`GetHashCode()`、`==`、`!=` の実装を揃える |
 | RAW111 | Error | テストを除く | 具体的な処理を持たないデータ型に `ToString()` のオーバーライドを要求 |
-| RAW120A | Disabled | テストを除く | 定数を除くprivateフィールド名を `fieldName` 形式に限定 |
-| RAW120B | Disabled | テストを除く | 定数を除くprivateフィールド名を `_fieldName` 形式に限定 |
+| RAW120A | Disabled | テストを除く | 定数を除くprivateフィールド名を `fieldName` 形式に限定。個別修正は先頭の `_` を除くだけで規則を満たせる場合のみ |
+| RAW120B | Disabled | テストを除く | 定数を除くprivateフィールド名を `_fieldName` 形式に限定。個別修正は先頭に `_` を付けるだけで規則を満たせる場合のみ |
 | RAW120C | Error | テストを除く | `RAW120A` と `RAW120B` がともに有効な場合、ファイル内の最初の対象フィールドで1件だけ報告 |
 | RAW130 | Error | テストを除く | 同じ型の手書きpartial class宣言数を制限。既定の上限は4個 |
 | RAW140 | Error | テストを除く | IDisposable／IAsyncDisposable実装クラスの通常メソッドからの、明示的な `Dispose`／`DisposeAsync` 呼出しを検出。.NET 6以降が対象 |
@@ -61,6 +61,8 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
 | RAW175 | Warning | テストを除く | 小さな不変のレコードクラスに `readonly record struct` を提案（C# 10以降） |
 | RAW177 | Warning | テストを除く | ローカル変数への格納や引数の受け渡しで回避できるボックス化を検出 |
+
+RAW120A・RAW120B・RAW612 の名前変更では、別のファイルにある参照も含めて変更箇所を確認してください。反射や文字列による参照はすべて追跡できるとは限りません。設定の競合時や、保存対象・生成コード・`nameof` などに影響する場合は候補を出しません。
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -349,7 +351,7 @@ if (!user.IsActive)
 | RAW601 | Error | テストを除く | asyncメソッド名に `Async` 接尾辞を要求 |
 | RAW610 | Warning | テストを除く | unsafeを扱うメソッド名に `Unsafe` 接尾辞を提案 |
 | RAW611 | Warning | テストを除く | asyncかつunsafeを扱うメソッド名に `UnsafeAsync` 接尾辞を提案 |
-| RAW612 | Warning | テストを除く | 変数名のアンダースコアを検出。選択済みのprivateフィールド命名規則は優先 |
+| RAW612 | Warning | テストを除く | 変数名のアンダースコアを検出。選択済みのprivateフィールド命名規則は優先。個別修正は通常のローカル変数を `item_count` から `itemCount` のように変更する場合に限定 |
 | RAW613 | Warning | テストを除く | メソッド名のアンダースコアを検出 |
 | RAW614 | Warning | テストを除く | 引数名のアンダースコアを検出 |
 | RAW615 | Warning | テストを除く | enum名に `E` 接頭辞を提案 |
