@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
@@ -82,7 +83,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
                     whileStatement.Condition.GetLocation()));
         }
 
-        if (!IsBlockStatement(whileStatement.Statement))
+        if (RequiresBraces(whileStatement.Statement))
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(
@@ -115,7 +116,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
                     GetForInfiniteLoopLocation(forStatement)));
         }
 
-        if (!IsBlockStatement(forStatement.Statement))
+        if (RequiresBraces(forStatement.Statement))
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(
@@ -140,7 +141,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (IsBlockStatement(forEachStatement.Statement))
+        if (!RequiresBraces(forEachStatement.Statement))
         {
             return;
         }
@@ -175,7 +176,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
                     ifStatement.Condition.GetLocation()));
         }
 
-        if (!IsBlockStatement(ifStatement.Statement))
+        if (RequiresBraces(ifStatement.Statement))
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(
@@ -184,7 +185,7 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
         }
 
         if (ifStatement.Else is null
-            || IsBlockStatement(ifStatement.Else.Statement)
+            || !RequiresBraces(ifStatement.Else.Statement)
             || ifStatement.Else.Statement is IfStatementSyntax)
         {
             AnalyzeElseIfChainSwitchRequirement(context, ifStatement);
@@ -337,12 +338,12 @@ public sealed class ControlFlowStyleAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 波括弧ブロックか判定します。
+    /// 改行して波括弧を補う必要がある本体か判定します。
     /// </summary>
     /// <param name="statement">文です。</param>
-    /// <returns>波括弧ブロックの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsBlockStatement(StatementSyntax statement)
+    /// <returns>改行可能で波括弧がない場合は <see langword="true" /> を返します。</returns>
+    private static bool RequiresBraces(StatementSyntax statement)
     {
-        return statement is BlockSyntax;
+        return statement is not BlockSyntax && InterpolationLayout.CanInsertLineBreak(statement);
     }
 }

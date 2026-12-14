@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
@@ -70,7 +71,8 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!HasNonWhitespaceBeforeOpenBraceOnLine(openBraceToken, context.CancellationToken))
+        if (!HasNonWhitespaceBeforeOpenBraceOnLine(openBraceToken, context.CancellationToken)
+            || !InterpolationLayout.CanInsertLineBreak(context.Node))
         {
             return;
         }

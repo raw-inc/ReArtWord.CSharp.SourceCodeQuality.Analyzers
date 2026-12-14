@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 using Microsoft.CodeAnalysis.Formatting;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes;
@@ -58,11 +59,16 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
             }
 
             SyntaxToken token = root.FindToken(diagnostic.Location.SourceSpan.Start);
+            if (token.Parent is null || !InterpolationLayout.CanInsertLineBreak(token.Parent))
+            {
+                continue;
+            }
+
             if (diagnostic.Id == "RAW452" && token.IsKind(SyntaxKind.OpenBraceToken))
             {
                 braces.Add(token);
             }
-            else if (token.Parent?.FirstAncestorOrSelf<StatementSyntax>() is { } body
+            else if (token.Parent.FirstAncestorOrSelf<StatementSyntax>() is { } body
                 && body.SpanStart == token.SpanStart && CanWrap(body))
             {
                 bodies.Add(body);
