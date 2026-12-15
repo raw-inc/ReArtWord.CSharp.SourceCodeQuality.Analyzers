@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 CommunityToolkit.Mvvmを使うViewModelの変更通知、コマンド、画面との依存関係を検査します。
-v1.3.0では27種類の規則を提供します。Coreと併用し、MVVMを実装するプロジェクトへ追加してください。
+v1.3.1では27種類の規則を提供します。Coreと併用し、MVVMを実装するプロジェクトへ追加してください。
 
 ## 適用範囲
 
