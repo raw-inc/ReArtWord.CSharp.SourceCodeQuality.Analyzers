@@ -3,7 +3,7 @@
 CommunityToolkit.Mvvmを使うViewModelの変更通知、コマンド、画面との依存関係を検査します。
 Coreと併用し、MVVMを実装するプロジェクトへ追加してください。CommunityToolkit.Mvvmは、利用先プロジェクトで別途参照します。
 
-修正対応のホストでは、参照先が確定できる属性の文字列を `nameof` に変更できます。
+対応するIDEでは、`RelayCommand` と `NotifyPropertyChangedFor` の属性引数を、参照先が確定できる場合に `nameof` へ変更できます。
 
 ## 導入する
 
@@ -12,13 +12,13 @@ Coreと併用し、MVVMを実装するプロジェクトへ追加してくださ
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers"
-                  Version="1.2.0"
+                  Version="1.3.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
 
 ソース参照・DLL参照を含む手順は[導入する](https://github.com/raw-inc/ReArtWord.CSharp.SourceCodeQuality.Analyzers/blob/main/docs/guides/installation.md)を参照してください。
-v1.2.0は.NET SDK 10.0.400で検証しています。
+v1.3.0は.NET SDK 10.0.400で検証しています。
 
 ## ルールと設定
 
