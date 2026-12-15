@@ -107,7 +107,7 @@ public sealed class ComparisonDirectionCodeFixProvider : CodeFixProvider
             }
         }
 
-        return candidate;
+        return await TernaryColumnAlignment.PreserveAsync(document, candidate, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

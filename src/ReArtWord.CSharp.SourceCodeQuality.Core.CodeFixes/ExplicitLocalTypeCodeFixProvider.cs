@@ -89,7 +89,7 @@ public sealed class ExplicitLocalTypeCodeFixProvider : CodeFixProvider
             return null;
         }
 
-        return updated;
+        return await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false);
 
         static IEnumerable<string> Warnings(ImmutableArray<Diagnostic> items) =>
             items.Where(static d => d.Severity == DiagnosticSeverity.Warning).Select(static d => d.Id);
