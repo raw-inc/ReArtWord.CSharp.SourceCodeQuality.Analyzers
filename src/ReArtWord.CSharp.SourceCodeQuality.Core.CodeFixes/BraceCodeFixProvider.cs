@@ -97,8 +97,8 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
             changes[gap] = new TextChange(gap, newline + Indent(header!));
         }
 
-        // 複数の本体が同じ位置で終わる場合は、内側から閉じます。
-        foreach (StatementSyntax body in bodies.OrderByDescending(static s => s.SpanStart))
+        // 外側から処理し、同じ位置で閉じる内側の波括弧は既存の改行の前に差し込みます。
+        foreach (StatementSyntax body in bodies.OrderBy(static s => s.SpanStart))
         {
             cancellationToken.ThrowIfCancellationRequested();
             string indent = Indent(body.Parent!);
@@ -119,9 +119,12 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
             bool beforeElse = next.IsKind(SyntaxKind.ElseKeyword)
                 && text.Lines.GetLineFromPosition(end).Span.Contains(next.Span);
             TextSpan after = TextSpan.FromBounds(end, beforeElse ? next.SpanStart : end);
-            changes.TryGetValue(after, out TextChange inner);
-            string close = inner.NewText + newline + indent + "}";
-            if (beforeElse)
+            string close = newline + indent + "}";
+            if (changes.TryGetValue(after, out TextChange outer))
+            {
+                close += outer.NewText;
+            }
+            else if (beforeElse)
             {
                 close += newline + Indent(next.Parent!);
             }
