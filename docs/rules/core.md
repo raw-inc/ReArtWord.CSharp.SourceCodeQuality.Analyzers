@@ -49,7 +49,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW111 | Error | テストを除く | 具体的な処理を持たないデータ型に `ToString()` のオーバーライドを要求 |
 | RAW120A | Disabled | テストを除く | 定数を除くprivateフィールド名を `fieldName` 形式に限定。個別修正は先頭の `_` を除くだけで規則を満たせる場合のみ |
 | RAW120B | Disabled | テストを除く | 定数を除くprivateフィールド名を `_fieldName` 形式に限定。個別修正は先頭に `_` を付けるだけで規則を満たせる場合のみ |
-| RAW120C | Error | テストを除く | `RAW120A` と `RAW120B` がともに有効な場合、ファイル内の最初の対象フィールドで1件だけ報告 |
+| RAW120C | Error | テストを除く | `RAW120A` と `RAW120B` がともに有効な場合、生成コードと抑制された箇所を除き、ファイル内の最初の対象フィールドで1件だけ報告 |
 | RAW130 | Error | テストを除く | 同じ型の手書きpartial class宣言数を制限。既定の上限は4個 |
 | RAW140 | Error | テストを除く | IDisposable／IAsyncDisposable実装クラスの通常メソッドからの、明示的な `Dispose`／`DisposeAsync` 呼出しを検出。.NET 6以降が対象 |
 | RAW141 | Error | テストを除く | IDisposable実装クラスの通常メソッドで、IDisposable型のローカル変数に `using` を要求。.NET 6以降が対象 |
