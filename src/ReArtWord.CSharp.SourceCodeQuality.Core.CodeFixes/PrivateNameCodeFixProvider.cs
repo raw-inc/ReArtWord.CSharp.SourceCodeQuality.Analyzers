@@ -6,7 +6,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.FindSymbols;
-using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Rename;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes;
@@ -213,7 +212,8 @@ public sealed class PrivateNameCodeFixProvider : CodeFixProvider
             }
 
             SyntaxNode root = await model.SyntaxTree.GetRootAsync(token).ConfigureAwait(false);
-            if (pair.Value.Any(span => !CanChange(model, root, span, symbol.Name, token)))
+            CallerArgumentExpressionGuard guard = new(model, token);
+            if (pair.Value.Any(span => !CanChange(root, span, symbol.Name) || guard.IsCaptured(root, span)))
             {
                 return null;
             }
@@ -250,7 +250,7 @@ public sealed class PrivateNameCodeFixProvider : CodeFixProvider
     /// <summary>
     /// nameof、匿名型、タプルなど、識別子の綴りが結果の一部になる参照を除きます。
     /// </summary>
-    private static bool CanChange(SemanticModel model, SyntaxNode root, TextSpan span, string oldName, CancellationToken cancellationToken)
+    private static bool CanChange(SyntaxNode root, TextSpan span, string oldName)
     {
         SyntaxToken token = root.FindToken(span.Start);
         if (token.Text != oldName || token.Span != span || token.Parent is null)
@@ -260,15 +260,6 @@ public sealed class PrivateNameCodeFixProvider : CodeFixProvider
 
         foreach (SyntaxNode ancestor in token.Parent.AncestorsAndSelf())
         {
-            // 呼び出し元の式を文字列として受け取る API では識別子も実行時の値になります。
-            if (ancestor is ArgumentSyntax argument
-                && model.GetOperation(argument, cancellationToken) is IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol method }
-                && method.Parameters.Any(static p => p.GetAttributes().Any(static attr =>
-                    attr.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.CallerArgumentExpressionAttribute")))
-            {
-                return false;
-            }
-
             if (ancestor is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } }
                 or AnonymousObjectMemberDeclaratorSyntax { NameEquals: null }
                 or ArgumentSyntax { Parent: TupleExpressionSyntax, NameColon: null }
