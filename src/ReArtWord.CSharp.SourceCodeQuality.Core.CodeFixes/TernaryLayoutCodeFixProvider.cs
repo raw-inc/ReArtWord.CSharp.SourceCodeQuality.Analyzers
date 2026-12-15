@@ -121,7 +121,18 @@ public sealed class TernaryLayoutCodeFixProvider : CodeFixProvider
 
         Document updated = document.WithText(text.WithChanges(changes));
         SyntaxNode? result = await updated.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        return SyntaxFactory.AreEquivalent(root, result) ? updated : null;
+        // 同じ行に並ぶ複数の式を改行すると AreEquivalent が false になる場合があります。
+        // 字句と各ノードの子の数を構文順に照合し、空白以外の変更を除きます。
+        if (result is null || !Shape(root).SequenceEqual(Shape(result)))
+        {
+            return null;
+        }
+
+        return await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false);
+
+        static IEnumerable<(int Kind, int Children, bool Missing, string? Text)> Shape(SyntaxNode node) =>
+            node.DescendantNodesAndTokens().Select(static item =>
+                (item.RawKind, item.ChildNodesAndTokens().Count, item.IsMissing, item.IsToken ? item.AsToken().Text : null));
 
         void AppendThrough(int end)
         {
