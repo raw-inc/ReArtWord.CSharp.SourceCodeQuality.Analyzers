@@ -20,8 +20,6 @@
   <ItemGroup>
     <ProjectReference Include="..\ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes\ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="..\ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes\$(OutputPath)ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
-    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
-    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
 </Project>

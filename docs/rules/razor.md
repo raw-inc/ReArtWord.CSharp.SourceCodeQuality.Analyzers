@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 Razorコンポーネントの処理配置と、取消可能な呼出しへの `CancellationToken` の伝搬を検査します。
-v1.3.0では2種類の規則を提供します。Coreと併用してください。
+v1.3.1では2種類の規則を提供します。Coreと併用してください。
 
 | ID | 既定 | 検査内容 |
 | --- | --- | --- |
