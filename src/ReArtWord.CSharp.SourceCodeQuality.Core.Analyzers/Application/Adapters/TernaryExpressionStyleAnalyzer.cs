@@ -111,11 +111,7 @@ public sealed class TernaryExpressionStyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // C# 10以前の通常の補間文字列では、補間式内で改行するとCS8967になります。
-        if (context.Compilation is CSharpCompilation { LanguageVersion: < LanguageVersion.CSharp11 }
-            && conditionalExpression.Ancestors().OfType<InterpolationSyntax>().Any(static interpolation =>
-                interpolation.Parent is InterpolatedStringExpressionSyntax text
-                && text.StringStartToken.IsKind(SyntaxKind.InterpolatedStringStartToken)))
+        if (!InterpolationLayout.CanInsertLineBreak(conditionalExpression))
         {
             return;
         }

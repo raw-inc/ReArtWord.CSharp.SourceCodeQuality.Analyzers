@@ -164,10 +164,7 @@ public sealed class TernaryLayoutCodeFixProvider : CodeFixProvider
 
         foreach (ConditionalExpressionSyntax expression in group.DescendantNodesAndSelf().OfType<ConditionalExpressionSyntax>())
         {
-            if (group.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: < LanguageVersion.CSharp11 }
-                && expression.Ancestors().OfType<InterpolationSyntax>().Any(static part =>
-                    part.Parent is InterpolatedStringExpressionSyntax text
-                    && text.StringStartToken.IsKind(SyntaxKind.InterpolatedStringStartToken)))
+            if (!InterpolationLayout.CanInsertLineBreak(expression))
             {
                 return false;
             }
