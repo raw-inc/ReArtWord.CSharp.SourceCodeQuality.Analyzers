@@ -133,7 +133,9 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
         SyntaxNode? result = await updated.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         SyntaxNode expected = root.ReplaceNodes(bodies, static (_, rewritten) => SyntaxFactory.Block(rewritten));
         // 構文の種類とトークン列の両方を比較し、else の所属などが変わる編集を除きます。
-        return result is not null && Shape(expected).SequenceEqual(Shape(result)) ? updated : null;
+        return result is not null && Shape(expected).SequenceEqual(Shape(result))
+            ? await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false)
+            : null;
 
         static IEnumerable<(int Kind, string? Text)> Shape(SyntaxNode node) =>
             node.DescendantNodesAndTokens().Select(static item => (item.RawKind, item.IsToken ? item.AsToken().Text : null));

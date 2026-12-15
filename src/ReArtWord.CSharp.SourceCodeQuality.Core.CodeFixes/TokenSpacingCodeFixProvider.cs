@@ -98,7 +98,9 @@ public sealed class TokenSpacingCodeFixProvider : CodeFixProvider
 
         Document updated = document.WithText(text.WithChanges(changes.Values));
         SyntaxNode? result = await updated.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        return SyntaxFactory.AreEquivalent(root, result) ? updated : null;
+        return SyntaxFactory.AreEquivalent(root, result)
+            ? await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false)
+            : null;
 
         void SetGap(SyntaxToken left, SyntaxToken right, bool spacesOnly = false)
         {

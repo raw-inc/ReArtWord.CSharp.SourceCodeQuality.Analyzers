@@ -97,7 +97,9 @@ public sealed class WhitespaceTabCodeFixProvider : CodeFixProvider
             changes[trivia.Span] = new TextChange(trivia.Span, replacement);
         }
 
-        return changes.Count == 0 ? null : document.WithText(text.WithChanges(changes.Values));
+        return changes.Count == 0 ? null
+            : await TernaryColumnAlignment.PreserveAsync(document, document.WithText(text.WithChanges(changes.Values)), cancellationToken)
+                .ConfigureAwait(false);
     }
 
     /// <summary>

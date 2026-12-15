@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes;
 
@@ -67,53 +66,14 @@ public sealed class LogicalPatternCodeFixProvider : CodeFixProvider
 
         SyntaxNode updated = root.ReplaceNodes(targets, static (_, pattern) =>
             SyntaxFactory.ParenthesizedPattern(pattern.WithoutTrivia()).WithTriviaFrom(pattern));
-        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        Document candidate = document.WithText(KeepConditionalColumns(root, text, updated, caller, cancellationToken));
+        Document candidate = document.WithText(updated.GetText());
         SyntaxNode? parsed = await candidate.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        return parsed is not null && Shape(updated).SequenceEqual(Shape(parsed)) ? candidate : null;
+        return parsed is not null && Shape(updated).SequenceEqual(Shape(parsed))
+            ? await TernaryColumnAlignment.PreserveAsync(document, candidate, cancellationToken).ConfigureAwait(false)
+            : null;
 
         static IEnumerable<(int Kind, string? Text)> Shape(SyntaxNode node) =>
             node.DescendantNodesAndTokens().Select(static item => (item.RawKind, item.IsToken ? item.AsToken().Text : null));
-    }
-
-    /// <summary>
-    /// 括弧を追加した行の疑問符と同じ桁数だけ、対応するコロンも右に移動します。
-    /// </summary>
-    private static SourceText KeepConditionalColumns(
-        SyntaxNode root, SourceText before, SyntaxNode updated, CallerArgumentExpressionGuard caller, CancellationToken token)
-    {
-        SourceText after = updated.GetText();
-        var original = root.DescendantNodes().OfType<ConditionalExpressionSyntax>();
-        var grouped = updated.DescendantNodes().OfType<ConditionalExpressionSyntax>();
-        var pairs = original.Zip(grouped, static (a, b) => (Original: a, Grouped: b));
-        Dictionary<int, int> shifts = [];
-        List<TextChange> changes = [];
-        foreach (var pair in pairs.OrderBy(static p => p.Grouped.ColonToken.SpanStart))
-        {
-            token.ThrowIfCancellationRequested();
-            ConditionalExpressionSyntax expression = pair.Grouped;
-            if (expression.ContainsDiagnostics || expression.ContainsDirectives)
-            {
-                continue;
-            }
-
-            LinePosition oldQuestion = before.Lines.GetLinePosition(pair.Original.QuestionToken.SpanStart);
-            LinePosition question = after.Lines.GetLinePosition(expression.QuestionToken.SpanStart);
-            int colon = expression.ColonToken.SpanStart;
-            TextLine line = after.Lines.GetLineFromPosition(colon);
-            // 偽側の式が同じ行に続くときは、先に移動したコロンの分も加算します。
-            shifts.TryGetValue(question.Line, out int inherited);
-            int shift = question.Character - oldQuestion.Character + inherited;
-            if (shift > 0 && question.Line != line.LineNumber
-                && !caller.IsCaptured(root, pair.Original.ColonToken.Span)
-                && after.ToString(TextSpan.FromBounds(line.Start, colon)).All(static c => c == ' '))
-            {
-                changes.Add(new TextChange(new TextSpan(colon, 0), new string(' ', shift)));
-                shifts[line.LineNumber] = shift;
-            }
-        }
-
-        return changes.Count == 0 ? after : after.WithChanges(changes);
     }
 
     /// <summary>

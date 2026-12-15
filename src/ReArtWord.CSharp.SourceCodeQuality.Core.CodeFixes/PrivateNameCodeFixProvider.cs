@@ -228,11 +228,14 @@ public sealed class PrivateNameCodeFixProvider : CodeFixProvider
 
         foreach (KeyValuePair<DocumentId, HashSet<TextSpan>> pair in positions)
         {
-            SourceText before = await original.GetDocument(pair.Key)!.GetTextAsync(token).ConfigureAwait(false);
+            Document source = original.GetDocument(pair.Key)!;
+            SourceText before = await source.GetTextAsync(token).ConfigureAwait(false);
             Document changed = updated.GetDocument(pair.Key)!;
             SourceText after = await changed.GetTextAsync(token).ConfigureAwait(false);
             SourceText expected = before.WithChanges(pair.Value.Select(span => new TextChange(span, name)));
-            if (!after.ContentEquals(expected))
+            // 改名は識別子以外を編集しないので、コロンの再整列が必要になる場合は見送ります。
+            if (!after.ContentEquals(expected)
+                || await TernaryColumnAlignment.PreserveAsync(source, changed, token, allowIndentChange: false).ConfigureAwait(false) is null)
             {
                 return null;
             }

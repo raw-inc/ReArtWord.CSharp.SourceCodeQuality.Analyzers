@@ -117,7 +117,9 @@ public sealed class BlankLineCodeFixProvider : CodeFixProvider
             }
         }
 
-        return changes.Count == 0 ? null : document.WithText(text.WithChanges(changes.Values));
+        return changes.Count == 0 ? null
+            : await TernaryColumnAlignment.PreserveAsync(document, document.WithText(text.WithChanges(changes.Values)), cancellationToken)
+                .ConfigureAwait(false);
 
         bool Enabled(string id) =>
             options is null || (!options.TryGetDiagnosticValue(root.SyntaxTree, id, cancellationToken, out ReportDiagnostic value)

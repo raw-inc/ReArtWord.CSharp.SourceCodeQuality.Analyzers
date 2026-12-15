@@ -97,7 +97,7 @@ public sealed class ArgumentNullGuardCodeFixProvider : CodeFixProvider
             return null;
         }
 
-        return updated;
+        return await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
