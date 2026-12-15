@@ -44,7 +44,8 @@ public sealed class TokenSpacingCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null)
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
         {
             return null;
         }
@@ -114,7 +115,7 @@ public sealed class TokenSpacingCodeFixProvider : CodeFixProvider
             }
 
             string target = right.IsKind(SyntaxKind.CommaToken) ? string.Empty : " ";
-            if (original != target)
+            if (original != target && !caller.IsCaptured(root, gap))
             {
                 changes[gap] = new TextChange(gap, target);
             }

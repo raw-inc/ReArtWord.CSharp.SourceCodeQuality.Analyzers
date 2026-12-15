@@ -42,7 +42,8 @@ public sealed class BlankLineCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null)
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
         {
             return null;
         }
@@ -53,7 +54,7 @@ public sealed class BlankLineCodeFixProvider : CodeFixProvider
         foreach (Diagnostic diagnostic in diagnostics)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (diagnostic.Location.SourceTree != root.SyntaxTree)
+            if (diagnostic.Location.SourceTree != root.SyntaxTree || caller.IsCaptured(root, diagnostic.Location.SourceSpan))
             {
                 continue;
             }

@@ -46,8 +46,9 @@ public sealed class NullPatternCodeFixProvider : CodeFixProvider
         }
 
         SyntaxNode root = await model.SyntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false);
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         SyntaxToken token = root.FindToken(diagnostics[0].Location.SourceSpan.Start);
-        if (token.Parent is not BinaryExpressionSyntax comparison || comparison.ContainsDiagnostics
+        if (caller.IsCaptured(root, token.Span) || token.Parent is not BinaryExpressionSyntax comparison || comparison.ContainsDiagnostics
             || comparison.Ancestors().Any(static n => n is AnonymousFunctionExpressionSyntax or ArgumentSyntax)
             || model.GetOperation(comparison, cancellationToken) is not IBinaryOperation
                 { OperatorMethod: null, IsLifted: false, OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals } operation)

@@ -49,8 +49,9 @@ public sealed class ExplicitLocalTypeCodeFixProvider : CodeFixProvider
         }
 
         SyntaxNode root = await model.SyntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false);
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         TextSpan span = diagnostic.Location.SourceSpan;
-        if (root.FindNode(span) is not IdentifierNameSyntax { IsVar: true } name
+        if (caller.IsCaptured(root, span) || root.FindNode(span) is not IdentifierNameSyntax { IsVar: true } name
             || model.GetAliasInfo(name, cancellationToken) is not null
             || Local(model, name, cancellationToken) is not { } local
             || !IsNameable(local.Type) || local.Type.Name == "var")

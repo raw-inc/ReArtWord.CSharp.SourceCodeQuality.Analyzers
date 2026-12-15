@@ -44,7 +44,8 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null)
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
         {
             return null;
         }
@@ -53,7 +54,8 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
         HashSet<SyntaxToken> braces = [];
         foreach (Diagnostic diagnostic in diagnostics)
         {
-            if (diagnostic.Location.SourceTree != root.SyntaxTree)
+            if (diagnostic.Location.SourceTree != root.SyntaxTree
+                || caller.IsCaptured(root, new TextSpan(diagnostic.Location.SourceSpan.Start, 0)))
             {
                 continue;
             }

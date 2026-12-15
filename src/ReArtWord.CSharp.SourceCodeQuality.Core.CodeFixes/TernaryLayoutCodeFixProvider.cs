@@ -45,7 +45,8 @@ public sealed class TernaryLayoutCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null)
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
         {
             return null;
         }
@@ -54,7 +55,8 @@ public sealed class TernaryLayoutCodeFixProvider : CodeFixProvider
         foreach (Diagnostic item in diagnostics)
         {
             SyntaxToken token = root.FindToken(item.Location.SourceSpan.Start);
-            if (item.Location.SourceTree == root.SyntaxTree && token.Parent is ConditionalExpressionSyntax expression)
+            if (item.Location.SourceTree == root.SyntaxTree && token.Parent is ConditionalExpressionSyntax expression
+                && !caller.IsCaptured(root, token.Span))
             {
                 groups.Add(expression.AncestorsAndSelf().OfType<ConditionalExpressionSyntax>().Last());
             }
@@ -80,7 +82,8 @@ public sealed class TernaryLayoutCodeFixProvider : CodeFixProvider
             foreach (SyntaxToken token in group.DescendantTokens())
             {
                 if (token.Parent is not ConditionalExpressionSyntax ternary
-                    || (token != ternary.QuestionToken && token != ternary.ColonToken))
+                    || (token != ternary.QuestionToken && token != ternary.ColonToken)
+                    || caller.IsCaptured(root, token.Span))
                 {
                     continue;
                 }
