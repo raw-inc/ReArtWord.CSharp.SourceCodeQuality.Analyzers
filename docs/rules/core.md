@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 C#の設計、コメント、例外処理、書式、非同期処理、命名を検査します。
-v1.2.0では80種類の規則を提供します。既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
+v1.3.0では80種類の規則を提供します。既定値が `Error` の規則はエラー、`Warning` は警告として報告します。
 `Disabled` は明示的に有効化するまで検査しません。
 
 ## 適用範囲
@@ -13,19 +13,37 @@ v1.2.0では80種類の規則を提供します。既定値が `Error` の規則
 
 生成コードと `obj` 配下は対象外です。`.g.cs`、`.g.i.cs`、`.designer.cs`、`.generated.cs`、`AssemblyInfo.cs` も除外します。
 `RAW301` は、`AdditionalFiles` に登録した `.props`、`.targets`、`.csproj` の `NoWarn` を検査します。
+文字参照を含む診断IDは展開後の値で判定し、元の XML 上の位置を示します。
 XMLコメント内の要素や診断IDは対象外です。XMLが不正なファイルやDTDを含むファイルは検査しません。
 
 規則ごとに対象の.NETバージョンや構文上の条件があります。該当する条件は検査内容の欄に記載しています。
 
+### コード修正
+
+| 適用方法 | 診断ID |
+| --- | --- |
+| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463 |
+| 個別修正のみ | RAW120A、RAW120B、RAW340、RAW420、RAW421、RAW460、RAW612 |
+
+呼び出し先が `CallerArgumentExpression` で引数の式を文字列として受け取る場合、その文字列が変わる修正は提示しません。
+たとえば `Check(a+b)` で `"a+b"` が渡される場合は、式の空白も維持します。文字列を明示的に指定した呼び出しは通常どおり修正できます。
+
+RAW456 が有効な場合、別の規則の修正で `?` の表示桁が動くと、整列済みの `:` の字下げも調整します。
+改名など、字下げを変更できない操作で桁がずれる場合は、修正候補を出しません。
+
 ### Unityでの適用範囲
 
-[`TargetArchitecture` に `Unity` を指定](../guides/configuration.md#unity向けに設定する)し、Unityの型を参照している場合は、次の例外を適用します。
+[`TargetArchitecture` に `Unity` を指定](../guides/configuration.md#unity向けに設定する)すると、次の例外を適用します。
 
 | 規則 | 検査から除外するもの |
 | --- | --- |
 | RAW170 | `MonoBehaviour`・`ScriptableObject` の派生型や `[Serializable]` の型で、Unityが保存するコレクションフィールド |
+| RAW174・RAW175 | `[Serializable]` を付けた型や、`[SerializeReference]` の参照先など、Unity が保存する型 |
 | RAW460 | `UnityEngine.Object` の比較演算子を使うnull判定。破棄済みのオブジェクトを判定するため |
 | RAW601・RAW610・RAW611 | `Start()`、`Update()`、`Awake()` など、宣言元の型とシグネチャがUnityのメッセージに一致するメソッド |
+
+`RAW174`・`RAW175` では、Unity のアセンブリを参照していなくても、`[Serializable]` を付けた型を除外します。
+保存先のフィールドや Unity 固有の演算子・メッセージを判定するには、該当する Unity の型を参照できる必要があります。
 
 `RAW170` は、公開範囲、`[SerializeField]`・`[SerializeReference]` の指定、要素の型を調べます。
 staticフィールドや `[NonSerialized]` の付いたフィールド、通常のプロパティは引き続き検査します。
@@ -39,9 +57,9 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW102 | Error | テストを除く | class／structのフィールドをprivateに限定。.NET 6以降が対象。定数と構造体の配置互換が必要な宣言は除外 |
 | RAW110 | Error | テストを除く | structの等値性を実装する場合、`Equals(object)`、`Equals(T)`、`GetHashCode()`、`==`、`!=` の実装を揃える |
 | RAW111 | Error | テストを除く | 具体的な処理を持たないデータ型に `ToString()` のオーバーライドを要求 |
-| RAW120A | Disabled | テストを除く | 定数を除くprivateフィールド名を `fieldName` 形式に限定 |
-| RAW120B | Disabled | テストを除く | 定数を除くprivateフィールド名を `_fieldName` 形式に限定 |
-| RAW120C | Error | テストを除く | 同じファイルで `RAW120A` と `RAW120B` が両方有効になっている設定を検出 |
+| RAW120A | Disabled | テストを除く | 定数を除くprivateフィールド名を `fieldName` 形式に限定。個別修正は先頭の `_` を除くだけで規則を満たせる場合のみ |
+| RAW120B | Disabled | テストを除く | 定数を除くprivateフィールド名を `_fieldName` 形式に限定。個別修正は先頭に `_` を付けるだけで規則を満たせる場合のみ |
+| RAW120C | Error | テストを除く | `RAW120A` と `RAW120B` がともに有効な場合、生成コードと抑制された箇所を除き、ファイル内の最初の対象フィールドで1件だけ報告 |
 | RAW130 | Error | テストを除く | 同じ型の手書きpartial class宣言数を制限。既定の上限は4個 |
 | RAW140 | Error | テストを除く | IDisposable／IAsyncDisposable実装クラスの通常メソッドからの、明示的な `Dispose`／`DisposeAsync` 呼出しを検出。.NET 6以降が対象 |
 | RAW141 | Error | テストを除く | IDisposable実装クラスの通常メソッドで、IDisposable型のローカル変数に `using` を要求。.NET 6以降が対象 |
@@ -50,12 +68,15 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW152 | Error | テストを除く | class／structと同じファイルに宣言したrecordの、別ファイルからの参照を検出 |
 | RAW160 | Warning | テストを除く | public asyncメソッドがEnumerable系の型を返す場合に、`IAsyncEnumerable` の利用を提案。.NET 6以降が対象 |
 | RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
-| RAW171 | Warning | テストを除く | `DateTime` の使用を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
+| RAW171 | Warning | テストを除く | 別名を含む `DateTime` の型名を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
 | RAW172 | Warning | テストを除く | `DllImport` の使用を検出し、`LibraryImport` の利用を提案。.NET 10以降が対象 |
 | RAW173 | Warning | テストを除く | Union型の宣言と、引数・戻り値・変数などに型名を明示した箇所を検出 |
 | RAW174 | Warning | テストを除く | 参照の共有が不要な小さな不変クラスに `readonly struct` を提案（C# 7.2以降） |
 | RAW175 | Warning | テストを除く | 小さな不変のレコードクラスに `readonly record struct` を提案（C# 10以降） |
 | RAW177 | Warning | テストを除く | ローカル変数への格納や引数の受け渡しで回避できるボックス化を検出 |
+
+RAW120A・RAW120B・RAW612 の名前変更では、別のファイルにある参照も含めて変更箇所を確認してください。反射や文字列による参照はすべて追跡できるとは限りません。設定の競合時や、保存対象・生成コード・`nameof` などに影響する場合は候補を出しません。
+メソッドやインデクサーが `CallerArgumentExpression` で変更対象の名前を含む式を受け取る場合も、すべての参照を含めて改名を見送ります。
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
@@ -163,13 +184,13 @@ foreach (int number in numbers)
 | RAW311 | Error | テストを除く | `SuppressMessage` の直前に「抑制理由」を含むコメントを要求 |
 | RAW320 | Error | テストも含む | `TODO`／`FIXME`／`FYI` の後に日本語の理由を要求 |
 | RAW321 | Error | テストも含む | `NotImplementedException` の使用箇所に、対応内容を示す作業コメントを要求 |
-| RAW322 | Error | テストも含む | `#if FALSE` などで無効化する箇所の直前に、`TODO`／`FIXME` コメントを要求 |
+| RAW322 | Error | テストも含む | `#if FALSE` などの直前に `TODO`／`FIXME` コメントを要求。不足時は `#` から条件の末尾までを示す |
 | RAW330 | Warning | テストも含む | catch内の `throw;` による再スローを検出 |
 | RAW331 | Error | テストも含む | `Exception` の直接throwを検出 |
 | RAW332 | Error | テストも含む | catchで受け取った変数を `throw ex;` の形式で再スローする処理を検出 |
 | RAW333 | Error | テストも含む | catch内で式を伴うthrowを検出 |
 | RAW334 | Error | テストも含む | `#pragma warning disable` による抑制を検出 |
-| RAW340 | Error | テストも含む | null検証で例外を直接throwする代わりに、`ArgumentNullException.ThrowIfNull` を要求。.NET 6以降が対象 |
+| RAW340 | Error | テストも含む | null検証で例外を直接throwする代わりに、`ArgumentNullException.ThrowIfNull` を要求。.NET 6以降が対象。単純な参照型引数の検査だけ `nameof` を保って個別に修正。スタックトレースの違いは適用前に確認 |
 | RAW341 | Error | テストも含む | 利用可能な対象フレームワークで、`ArgumentException.ThrowIfNullOrEmpty`／`ThrowIfNullOrWhiteSpace` を要求 |
 | RAW342 | Error | テストも含む | 利用可能な対象フレームワークで、`ArgumentOutOfRangeException.ThrowIf*` による引数検証を要求 |
 
@@ -180,47 +201,61 @@ foreach (int number in numbers)
 
 | ID | 既定 | 対象 | 検査内容 |
 | --- | --- | --- | --- |
-| RAW401 | Error | テストも含む | 通常のコメントの直前に空行を1行要求 |
-| RAW402 | Error | テストも含む | ブロック開始直後のコメントの前に空行を置かない |
+| RAW401 | Error | テストも含む | 通常のコメントの直前に空行を1行要求。空行数の指定が属性の規則と競合する場合は修正しない |
+| RAW402 | Error | テストも含む | ブロック開始直後のコメントの前に空行を置かない。連続空行もまとめて削除 |
 | RAW410 | Warning | テストを除く | `const` の使用を検出し、宣言方法の見直しを提案 |
 | RAW411 | Warning | テストを除く | Task／ValueTaskをawaitする際に、`ConfigureAwait(...)` の明示を要求 |
 | RAW420 | Error | テストも含む | `var` を、型が自明な場合や匿名型などに限定 |
 | RAW421 | Error | テストも含む | プリミティブ型を推論する `var` を検出。boolと型付き静的メンバーによる初期化は除外 |
-| RAW430 | Error | テストも含む | メンバー間と属性リストの空行を検査 |
-| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出 |
+| RAW430 | Error | テストも含む | メンバー間と属性リストの空行を検査。修正ではメンバー間を1行、属性間と宣言の直前を0行に統一 |
+| RAW431 | Error | テストも含む | 実行ブロック内の連続した空行を検出。文字列・コメント・無効コード内は除外。修正では空行を1行残し、RAW402 が有効なブロック直後のコメント前ではすべて削除 |
 | RAW440 | Error | テストも含む | `while (true)` を検出 |
-| RAW441 | Error | テストも含む | for／foreach／whileの本体に波括弧を要求 |
-| RAW442 | Error | テストも含む | if／else if／elseの各分岐に波括弧を要求 |
+| RAW441 | Error | テストも含む | `for`・`foreach`・`while` の本体に波括弧を要求。複数行の本体は先頭のトークンに報告。修正はブロックの追加で宣言の範囲が変わらない場合に限定 |
+| RAW442 | Error | テストも含む | `if`・`else if`・`else` の各分岐に波括弧を要求。複数行の本体は先頭のトークンに報告。修正では `else if` と `else` の対応を維持 |
 | RAW443 | Error | テストも含む | for文の条件省略、または定数trueの条件を検出 |
 | RAW444 | Error | テストも含む | if／else-if／whileの定数falseの条件を検出 |
 | RAW450 | Error | テストも含む | else-ifが3つ以上続く場合にswitch文への変更を要求。C# 8以降ではswitch式も提案 |
 | RAW451 | Warning | テストも含む | `>`／`>=` を検出し、小さい値を左側に置く比較を提案 |
-| RAW452 | Error | テストも含む | C#ブロックの開始波括弧を次の行に置く |
+| RAW452 | Error | テストも含む | C#ブロックの開始波括弧を次の行に置く。修正では宣言や制御文に合わせて開き波括弧の直前だけを改行 |
 | RAW453 | Warning | テストも含む | 条件部に直接記述した文字列リテラル・補間文字列を検出 |
-| RAW454 | Error | テストも含む | 空白に使われているタブ文字を検出 |
+| RAW454 | Error | テストも含む | 空白に使われているタブ文字を検出。修正では字下げに `tab_width`、数値の `indent_size`、ホスト設定の順でタブ幅を適用。三項演算子の桁が動く箇所は除外 |
 | RAW455 | Error | テストも含む | 三項演算子の条件数が閾値以上になると診断。既定の閾値は5 |
-| RAW456 | Error | テストも含む | 三項演算子の条件式末尾・`?`・真の場合の式の先頭を同じ行に置き、`?` と `:` の桁を揃える。C# 10以前の通常の補間文字列（`$"..."`）の補間式内は対象外 |
-| RAW457 | Error | テストも含む | 同じ行のC#トークン間にある、2つ以上の連続スペースを検出 |
-| RAW458 | Error | テストも含む | 代入・二項演算子・ラムダなどの前後に、同じ行ではスペースを1つ要求 |
-| RAW459 | Error | テストも含む | カンマの直前はスペースなし、同じ行の次の要素との間はスペース1つとする |
+| RAW456 | Error | テストも含む | 三項演算子の条件式末尾・`?`・真の場合の式の先頭を同じ行に置き、`?` と `:` の桁を揃える。修正では入れ子をまとめ、設定した全角幅の合計を切り上げて整列。コメントや指示行を損なう場合は除外 |
+| RAW457 | Error | テストも含む | 同じ行のC#トークン間にある、2つ以上の連続スペースを検出。修正では半角スペースだけの区間を1個に統一し、カンマ直前は削除 |
+| RAW458 | Error | テストも含む | 代入・二項演算子・ラムダなどの前後に、同じ行ではスペースを1つ要求。修正は改行やコメントをまたがず、対象の演算子の両側をまとめて調整 |
+| RAW459 | Error | テストも含む | カンマの直前はスペースなし、同じ行の次の要素との間はスペース1つとする。修正では末尾カンマ後の閉じ区切りや配列ランクを維持 |
 | RAW460 | Error | テストも含む | nullとの `==`／`!=` 比較を検出し、言語バージョンと比較対象の型に合う判定方法を提案 |
 | RAW461 | Error | テストも含む | 文字列比較に `StringComparison`、`StringComparer`、`CultureInfo` などの比較方法を要求 |
 | RAW462 | Warning | テストも含む | 関係パターンの `>`／`>=` を検出し、小さい値を左側に置く比較を提案 |
-| RAW463 | Warning | テストも含む | 論理パターンで `and` と `or` が混在するとき、条件のまとまりを括弧で明示するよう提案 |
+| RAW463 | Warning | テストも含む | 論理パターンで `and` と `or` が混在するとき、条件のまとまりを括弧で明示するよう提案。修正では `or` 直下の `and` 全体を囲み、RAW464 の上限を超える場合は除外 |
 | RAW464 | Warning | テストも含む | 論理パターンで条件をまとめる括弧が2段を超えたら、条件を3層以内に整理するよう提案 |
 | RAW465 | Error | テストも含む | 同じ変数を異なる定数と比較する排他的な `if` 文が3つ以上続く場合に、`switch` への変更を要求 |
 | RAW466 | Warning | テストも含む | ガード節を除く独立した `if` 文が3つ以上続く場合に、条件の整理や処理の共通化を提案 |
 
+同じ `var` に RAW420 と RAW421 の両方が出ても、明示型に変更する操作は1件です。
+修正候補は、変数の型、型変換、呼び出し先が変わらないと確認できる場合に限り、宣言ごとに提示します。匿名型を含む場合は修正しません。
+
 `RAW430` では、メソッド・コンストラクター・プロパティの終端と次のメンバーの間に空行を1行要求します。
 連続する属性リストの間、および最後の属性と宣言の間には空行を置きません。コメントやプリプロセッサー指示の内部は空行として数えません。
 
+C# 10 以前の通常の補間文字列（`$"..."`）では、補間式内で改行できないため RAW441・442・452・456 の対象外です。
+逐語的補間文字列（`$@"..."`）や C# 11 以降の補間式は検査します。
+
 `RAW456` は、入れ子でもそれぞれの `?` の真下に対応する `:` を揃えます。
+同じ行の三項演算子を改行したときは、後続の式で `?` が移動した分だけ、揃っていた `:` の字下げも調整します。
 全角1文字は既定で半角2文字分です。[全角文字の幅](../guides/configuration.md#三項演算子の整列に使う文字幅)を変更できます。
 
 `RAW460` は、参照型の `value != null` に対し、C# 7・8では `!(value is null)`、C# 9以降では `value is not null` を提案します。
 C# 7で型パラメーターが参照型と確定しない場合は、`object.ReferenceEquals(value, null)` を使った判定を案内します。
+修正操作は C# 7 以降で組み込みの参照型比較と確認できた場合に限り、個別に提示します。
+独自の等値演算子や暗黙変換、`dynamic`、ポインター、式ツリーなどは修正しません。
 
 `RAW461` による `Contains` の検査は、`string.Contains(string, StringComparison)` を参照できるプロジェクトが対象です。
+
+`RAW451` の修正では、`count >= 10` を `10 <= count` のように書き換えます。
+組み込みの数値比較のうち、定数・通常のローカル変数・値渡し引数で、左右を入れ替えても変換が変わらない場合だけが対象です。
+メソッドの呼び出しやプロパティの取得など、評価順が結果に影響し得る式は修正しません。
+`IQueryable` のクエリ構文など、比較が式ツリーに記録される場合も診断だけを行います。
 
 `RAW462` は、`is`、`switch` 文・式の関係パターンを検査します。通常の二項比較は `RAW451` が検査します。
 
@@ -340,11 +375,11 @@ if (!user.IsActive)
 | --- | --- | --- | --- |
 | RAW501 | Error | テストを除く | `lock` 文を検出し、用途に応じた排他制御・借用方法の検討を促す。.NET 8以降が対象 |
 | RAW510 | Error | テストを除く | Task／ValueTaskを返すメソッドの最終引数に、既定値付きのCancellationTokenを要求。overrideと明示的なインターフェース実装は対象外 |
-| RAW511 | Error | テストを除く | Task／ValueTaskの結果を破棄する処理、awaitしない単独呼出しを検出 |
+| RAW511 | Error | テストを除く | Task／ValueTask の破棄代入と await しない単独呼び出しを検出。`_` という変数への保存は除外 |
 | RAW601 | Error | テストを除く | asyncメソッド名に `Async` 接尾辞を要求 |
 | RAW610 | Warning | テストを除く | unsafeを扱うメソッド名に `Unsafe` 接尾辞を提案 |
 | RAW611 | Warning | テストを除く | asyncかつunsafeを扱うメソッド名に `UnsafeAsync` 接尾辞を提案 |
-| RAW612 | Warning | テストを除く | 変数名のアンダースコアを検出。選択済みのprivateフィールド命名規則は優先 |
+| RAW612 | Warning | テストを除く | 変数名のアンダースコアを検出。選択済みのprivateフィールド命名規則は優先。個別修正は通常のローカル変数を `item_count` から `itemCount` のように変更する場合に限定 |
 | RAW613 | Warning | テストを除く | メソッド名のアンダースコアを検出 |
 | RAW614 | Warning | テストを除く | 引数名のアンダースコアを検出 |
 | RAW615 | Warning | テストを除く | enum名に `E` 接頭辞を提案 |

@@ -1,3 +1,12 @@
+## Release 1.3.0
+
+; 診断規則の変更はありません。
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+
 ## Release 1.2.0
 
 ; 診断規則の変更はありません。

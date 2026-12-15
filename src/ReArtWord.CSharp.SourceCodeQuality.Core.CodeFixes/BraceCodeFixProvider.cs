@@ -1,0 +1,205 @@
+using System.Composition;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeActions;
+using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
+using Microsoft.CodeAnalysis.Formatting;
+
+namespace ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes;
+
+/// <summary>
+/// 制御文の本体をブロックで囲み、開き波括弧を次の行に置きます。
+/// </summary>
+[ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(BraceCodeFixProvider)), Shared]
+public sealed class BraceCodeFixProvider : CodeFixProvider
+{
+    /// <inheritdoc />
+    public override ImmutableArray<string> FixableDiagnosticIds => ["RAW441", "RAW442", "RAW452"];
+
+    /// <inheritdoc />
+    public override FixAllProvider GetFixAllProvider() => FixAllProvider.Create(
+        static (context, document, diagnostics) => FixAsync(document, diagnostics, context.CancellationToken));
+
+    /// <inheritdoc />
+    public override async Task RegisterCodeFixesAsync(CodeFixContext context)
+    {
+        Document? updated = await FixAsync(context.Document, context.Diagnostics, context.CancellationToken).ConfigureAwait(false);
+        if (updated is not null)
+        {
+            context.RegisterCodeFix(
+                CodeAction.Create("波括弧を補い、開き波括弧を改行する", _ => Task.FromResult(updated), "RAW441.Brace"),
+                context.Diagnostics);
+        }
+    }
+
+    /// <summary>
+    /// 診断を本体と既存の開き波括弧に対応付けます。else if は分割しません。
+    /// </summary>
+    private static async Task<Document?> FixAsync(
+        Document document,
+        ImmutableArray<Diagnostic> diagnostics,
+        CancellationToken cancellationToken)
+    {
+        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
+        if (root is null || caller is null)
+        {
+            return null;
+        }
+
+        HashSet<StatementSyntax> bodies = [];
+        HashSet<SyntaxToken> braces = [];
+        foreach (Diagnostic diagnostic in diagnostics)
+        {
+            if (diagnostic.Location.SourceTree != root.SyntaxTree
+                || caller.IsCaptured(root, new TextSpan(diagnostic.Location.SourceSpan.Start, 0)))
+            {
+                continue;
+            }
+
+            SyntaxToken token = root.FindToken(diagnostic.Location.SourceSpan.Start);
+            if (token.Parent is null || !InterpolationLayout.CanInsertLineBreak(token.Parent))
+            {
+                continue;
+            }
+
+            if (diagnostic.Id == "RAW452" && token.IsKind(SyntaxKind.OpenBraceToken))
+            {
+                braces.Add(token);
+            }
+            else if (token.Parent.FirstAncestorOrSelf<StatementSyntax>() is { } body
+                && body.SpanStart == token.SpanStart && CanWrap(body))
+            {
+                bodies.Add(body);
+            }
+        }
+
+        if (braces.Count + bodies.Count == 0)
+        {
+            return null;
+        }
+
+        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+        var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
+        int width = options.GetOption(FormattingOptions.IndentationSize);
+        string unit = options.GetOption(FormattingOptions.UseTabs) ? "\t" : new string(' ', width is > 0 and <= 256 ? width : 4);
+        string newline = text.Lines.Count > 1
+            ? text.ToString(TextSpan.FromBounds(text.Lines[0].End, text.Lines[1].Start))
+            : options.GetOption(FormattingOptions.NewLine);
+        Dictionary<TextSpan, TextChange> changes = [];
+        foreach (SyntaxToken brace in braces)
+        {
+            SyntaxNode? header = brace.Parent is BlockSyntax or AccessorListSyntax ? brace.Parent.Parent : brace.Parent;
+            TextSpan gap = LeadingSpace(text, brace.SpanStart);
+            changes[gap] = new TextChange(gap, newline + Indent(header!));
+        }
+
+        // 外側から処理し、同じ位置で閉じる内側の波括弧は既存の改行の前に差し込みます。
+        foreach (StatementSyntax body in bodies.OrderBy(static s => s.SpanStart))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string indent = Indent(body.Parent!);
+            TextSpan before = LeadingSpace(text, body.SpanStart);
+            string start = before.Start == text.Lines.GetLineFromPosition(body.SpanStart).Start ? string.Empty : newline;
+            changes[before] = new TextChange(before, start + indent + "{" + newline + indent + unit);
+
+            int end = body.Span.End;
+            foreach (SyntaxTrivia trivia in body.GetTrailingTrivia())
+            {
+                if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+                {
+                    end = trivia.Span.End;
+                }
+            }
+
+            SyntaxToken next = body.GetLastToken().GetNextToken();
+            bool beforeElse = next.IsKind(SyntaxKind.ElseKeyword)
+                && text.Lines.GetLineFromPosition(end).Span.Contains(next.Span);
+            TextSpan after = TextSpan.FromBounds(end, beforeElse ? next.SpanStart : end);
+            string close = newline + indent + "}";
+            if (changes.TryGetValue(after, out TextChange outer))
+            {
+                close += outer.NewText;
+            }
+            else if (beforeElse)
+            {
+                close += newline + Indent(next.Parent!);
+            }
+
+            changes[after] = new TextChange(after, close);
+        }
+
+        Document updated = document.WithText(text.WithChanges(changes.Values));
+        SyntaxNode? result = await updated.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        SyntaxNode expected = root.ReplaceNodes(bodies, static (_, rewritten) => SyntaxFactory.Block(rewritten));
+        // 構文の種類とトークン列の両方を比較し、else の所属などが変わる編集を除きます。
+        return result is not null && Shape(expected).SequenceEqual(Shape(result))
+            ? await TernaryColumnAlignment.PreserveAsync(document, updated, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        static IEnumerable<(int Kind, string? Text)> Shape(SyntaxNode node) =>
+            node.DescendantNodesAndTokens().Select(static item => (item.RawKind, item.IsToken ? item.AsToken().Text : null));
+
+        string Indent(SyntaxNode header)
+        {
+            if (header is ElseClauseSyntax { Parent: IfStatementSyntax owner })
+            {
+                header = owner;
+            }
+
+            while (header is IfStatementSyntax { Parent: ElseClauseSyntax { Parent: IfStatementSyntax first } })
+            {
+                header = first;
+            }
+
+            if (header is StatementSyntax statement && bodies.Contains(statement))
+            {
+                return Indent(statement.Parent!) + unit;
+            }
+
+            TextLine line = text.Lines.GetLineFromPosition(header.SpanStart);
+            string content = line.ToString();
+            return content.Substring(0, content.Length - content.TrimStart().Length);
+        }
+    }
+
+    /// <summary>
+    /// 宣言の有効範囲や指示行の対応を変えるおそれがある本体には手を加えません。
+    /// </summary>
+    private static bool CanWrap(StatementSyntax body)
+    {
+        if (body is BlockSyntax || body.ContainsDiagnostics || body.Parent is not { } parent || parent.ContainsDirectives
+            || body.DescendantNodesAndSelf().Any(static n => n is LabeledStatementSyntax or DeclarationExpressionSyntax
+                or SingleVariableDesignationSyntax or LocalDeclarationStatementSyntax))
+        {
+            return false;
+        }
+
+        return parent switch
+        {
+            IfStatementSyntax condition => condition.Statement == body,
+            ElseClauseSyntax clause => clause.Statement == body && body is not IfStatementSyntax,
+            ForStatementSyntax loop => loop.Statement == body,
+            ForEachStatementSyntax loop => loop.Statement == body,
+            WhileStatementSyntax loop => loop.Statement == body,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// 同じ行の直前の空白だけを置換し、コメントと既存の改行を残します。
+    /// </summary>
+    private static TextSpan LeadingSpace(SourceText text, int position)
+    {
+        int start = position;
+        while (start > 0 && text[start - 1] is ' ' or '\t')
+        {
+            start--;
+        }
+
+        return TextSpan.FromBounds(start, position);
+    }
+}

@@ -10,13 +10,36 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 internal static class AsyncContractDiagnosticLocation
 {
     /// <summary>
-    /// fire-and-forget discard代入の診断位置を取得します。
+    /// 複数行の呼び出しは、引数やラムダ本体を含めずにメソッド名だけを示します。
     /// </summary>
-    /// <param name="assignmentExpression">代入式です。</param>
-    /// <returns>診断位置です。</returns>
-    public static Location GetDiscardAssignmentLocation(AssignmentExpressionSyntax assignmentExpression)
+    public static Location GetFireAndForgetLocation(ExpressionSyntax expression)
     {
-        return assignmentExpression.Right.GetLocation();
+        Location location = expression.GetLocation();
+        FileLinePositionSpan lines = location.GetLineSpan();
+        if (lines.StartLinePosition.Line == lines.EndLinePosition.Line)
+        {
+            return location;
+        }
+
+        while (expression is ParenthesizedExpressionSyntax or ConditionalAccessExpressionSyntax)
+        {
+            expression = expression is ParenthesizedExpressionSyntax grouped
+                ? grouped.Expression
+                : ((ConditionalAccessExpressionSyntax)expression).WhenNotNull;
+        }
+
+        if (expression is not InvocationExpressionSyntax invocation)
+        {
+            return location;
+        }
+
+        return invocation.Expression switch
+        {
+            MemberAccessExpressionSyntax access => access.Name.Identifier.GetLocation(),
+            MemberBindingExpressionSyntax binding => binding.Name.Identifier.GetLocation(),
+            SimpleNameSyntax name => name.Identifier.GetLocation(),
+            _ => invocation.Expression.GetLocation(),
+        };
     }
 
     /// <summary>

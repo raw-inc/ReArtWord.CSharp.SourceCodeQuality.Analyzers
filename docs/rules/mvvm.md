@@ -3,7 +3,7 @@
 [ドキュメント一覧](../README.md) · [導入する](../guides/installation.md) · [検査を設定する](../guides/configuration.md)
 
 CommunityToolkit.Mvvmを使うViewModelの変更通知、コマンド、画面との依存関係を検査します。
-v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実装するプロジェクトへ追加してください。
+v1.3.0では27種類の規則を提供します。Coreと併用し、MVVMを実装するプロジェクトへ追加してください。
 
 ## 適用範囲
 
@@ -13,6 +13,10 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 `RAWMVVM001` はプロジェクト単位の検査です。必要な参照がない場合に1件報告します。
 その他の規則は、対象となる宣言や呼出しへ診断を出します。
 
+## コード修正
+
+RAWMVVM006・RAWMVVM007 は個別修正と一括修正に対応します。参照先が一意に決まり、文字列の値が変わらない場合に、属性の引数を `nameof` に置き換えます。
+
 ## 参照・変更通知・プロパティ
 
 | ID | 既定 | 検査内容 |
@@ -21,7 +25,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | RAWMVVM002 | Error | `SetProperty(...)` を検出し、`ObservableProperty` によるプロパティ定義を要求 |
 | RAWMVVM003 | Error | `SetProperty(...)` を検出し、変更時の処理を `On{Name}Changing`／`On{Name}Changed` へ置くよう案内 |
 | RAWMVVM004 | Error | `OnPropertyChanged(...)` を検出し、依存するプロパティの通知に `NotifyPropertyChangedFor` を要求 |
-| RAWMVVM007 | Error | `NotifyPropertyChangedFor` の文字列引数に `nameof(...)` を要求 |
+| RAWMVVM007 | Error | `NotifyPropertyChangedFor` の文字列引数に `nameof(...)` を要求。修正は参照できるプロパティと文字列の値が一致する引数のみ |
 | RAWMVVM008 | Warning | フィールドの `ObservableProperty` に対して、partialプロパティの利用を提案 |
 | RAWMVVM009 | Error | Observable系の基底型を継承するクラス名に `ViewModel` 接尾辞を要求 |
 | RAWMVVM010 | Error | `ViewModel` で終わるクラスに、Observable系の基底型の継承を要求 |
@@ -32,7 +36,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | RAWMVVM016 | Error | `PropertyChanged`／`PropertyChanging` イベントの手動発火を検出 |
 | RAWMVVM017 | Error | `OnPropertyChanged(nameof(...))` による依存通知を検出 |
 | RAWMVVM021 | Error | `On{Name}Changed` 内で同じプロパティへ再代入する処理を検出 |
-| RAWMVVM025 | Warning | `ObservableProperty` 対象のIEnumerable／IReadOnlyList型に、変更を通知できるコレクションを提案 |
+| RAWMVVM025 | Warning | `ObservableProperty` を付けた列挙可能な型に、項目変更を通知できるコレクションを提案。`string` と `INotifyCollectionChanged` の実装型は除外 |
 | RAWMVVM026 | Warning | ViewModelのpublicな可変プロパティに、変更通知の実装を提案 |
 
 `SetProperty` の検査は、プロパティ定義と変更時の処理の両方を対象とするため、`RAWMVVM002` と `RAWMVVM003` が同じ呼出しに出る場合があります。
@@ -42,7 +46,7 @@ v1.2.0では27種類の規則を提供します。Coreと併用し、MVVMを実�
 | ID | 既定 | 検査内容 |
 | --- | --- | --- |
 | RAWMVVM005 | Error | ICommand／RelayCommand系の手動実装を検出し、`RelayCommand` 属性を要求 |
-| RAWMVVM006 | Error | `RelayCommand` の文字列引数に `nameof(...)` を要求 |
+| RAWMVVM006 | Error | `RelayCommand` の文字列引数に `nameof(...)` を要求。修正は `CanExecute` の参照先が一意で、定数値が変わらない場合のみ |
 | RAWMVVM018 | Error | `RelayCommand` 対象メソッド名の `Command` 接尾辞を検出 |
 | RAWMVVM019 | Error | `RelayCommand` 対象メソッドをprivateに限定 |
 | RAWMVVM020 | Error | `RelayCommand` 対象メソッドの戻り値をvoid／Task／ValueTaskに限定 |

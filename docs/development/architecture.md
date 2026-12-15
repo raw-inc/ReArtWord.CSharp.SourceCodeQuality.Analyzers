@@ -9,14 +9,18 @@
 | 配置 | プロジェクト | 役割 |
 | --- | --- | --- |
 | `src` | `Core.Analyzers` | C#共通の設計・命名・コメント・非同期処理などを検査 |
+| `src` | `Core.CodeFixes` | Coreの診断に対応する修正候補を提供 |
 | `src` | `MVVM.Analyzers` | CommunityToolkit.Mvvmを使うViewModelを検査 |
+| `src` | `MVVM.CodeFixes` | Toolkit属性に対応する修正候補を提供 |
 | `src` | `Razor.Analyzers` | Razorの処理配置と取消トークンを検査 |
-| `tests` | `Core.Analyzers.Tests` | Coreの診断と設定・適用範囲を検証 |
+| `tests` | `Core.Analyzers.Tests` | Coreの診断、設定、適用範囲と修正結果を検証 |
 | `tests` | `MVVM.Analyzers.Tests` | MVVMの診断と型・属性の判定を検証 |
 | `tests` | `Razor.Analyzers.Tests` | Razorの行対応情報とコンポーネントの呼出しを検証 |
 
 MVVMとRazorのビルドでは、Coreをアナライザーとして参照します。
-配布パッケージには各アナライザー自身のDLLを格納します。利用先へCoreを適用するには、Coreも明示的に参照してください。
+CoreとMVVMのパッケージには診断用と修正用のDLLを分けて格納します。診断用DLLはWorkspacesに依存しません。
+修正用プロジェクトは単独でパッケージ化せず、共通設定によるアナライザー参照の対象から除外します。
+利用先へCoreを適用するには、Coreも明示的に参照してください。
 
 ## アナライザー内部
 
@@ -38,7 +42,7 @@ MVVMとRazorは、入口から規則別の処理を呼び出す構成です。
 
 | ファイル | 管理する内容 |
 | --- | --- |
-| `ReArtWord.CSharp.SourceCodeQuality.Analyzers.slnx` | 6プロジェクトのソリューション構成 |
+| `ReArtWord.CSharp.SourceCodeQuality.Analyzers.slnx` | 8プロジェクトのソリューション構成 |
 | `Directory.Build.props` | ビルド・品質検査・バージョン・ライセンス・共通参照 |
 | `Directory.Packages.props` | NuGet依存パッケージのバージョン |
 | `.editorconfig` | このリポジトリの書式と診断設定 |

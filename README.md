@@ -19,7 +19,7 @@ Coreを基本として、必要なプロジェクトにMVVMまたはRazorを追�
 
 1. [導入する](docs/guides/installation.md)を参照し、NuGetパッケージ、ソース参照、DLL参照から導入方法を選んでください。
 2. [検査を設定する](docs/guides/configuration.md)を参照し、採用する規則、重大度、命名方式、上限値を指定してください。
-3. 利用先プロジェクトでビルドし、診断内容を確認してください。
+3. 利用先プロジェクトでビルドし、診断内容を確認してください。対応する診断では[修正候補を適用](docs/guides/installation.md#診断からコードを修正する)できます。
 
 ```powershell
 dotnet restore
@@ -29,7 +29,9 @@ dotnet build -warnaserror
 Coreには、日本語のXMLコメントや独自の書式・命名規則も含まれます。
 既定値と適用範囲は各ルール一覧に記載しています。privateフィールドの命名方式は選択式で、既定では無効です。
 
-v1.2.0は.NET SDK 10.0.400で検証しています。利用条件と参照方法の詳細は[導入手順](docs/guides/installation.md)を参照してください。
+Coreの21規則とMVVMの2規則でコード修正を利用できます。通常のビルドでソースコードが書き換わることはありません。
+
+v1.3.0は.NET SDK 10.0.400で検証しています。利用条件と参照方法の詳細は[導入手順](docs/guides/installation.md)を参照してください。
 
 ## 目的から探す
 

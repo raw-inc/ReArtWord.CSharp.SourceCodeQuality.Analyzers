@@ -1,6 +1,6 @@
 # Third-party notices
 
-本リポジトリのビルド・解析・テストで使用する依存ライブラリとデータの一覧です。
+本リポジトリのビルド・解析・コード修正・テストで使用する依存ライブラリとデータの一覧です。
 各ライブラリには、本体とは別にそれぞれのライセンス条件と著作権表示が適用されます。
 アナライザーの配布パッケージには、自身のDLLとライセンス関連ファイルを格納し、Roslynやテスト用ライブラリのDLLは同梱しません。
 
@@ -135,7 +135,126 @@
 - 配布元：[System.Threading.Tasks.Extensions](https://dot.net/)
 - パッケージ内の関連ファイル：`LICENSE.TXT` / `THIRD-PARTY-NOTICES.TXT`
 
+## コード修正
+
+### Microsoft.CodeAnalysis.CSharp.Workspaces 4.13.0
+
+- 用途：C#のコード修正（直接参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[Microsoft.CodeAnalysis.CSharp.Workspaces](https://github.com/dotnet/roslyn)
+- パッケージ内の関連ファイル：`ThirdPartyNotices.rtf`
+
+### Microsoft.CodeAnalysis.Workspaces.Common 4.13.0
+
+- 用途：文書の編集と修正操作（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[Microsoft.CodeAnalysis.Workspaces.Common](https://github.com/dotnet/roslyn)
+- パッケージ内の関連ファイル：`ThirdPartyNotices.rtf`
+
+### Humanizer.Core 2.14.1
+
+- 用途：Workspacesでの文字列処理（依存パッケージを通じた参照）
+- 著作者：Mehdi Khalili, Claire Novotny
+- 著作権表記：Copyright (c) .NET Foundation and Contributors
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[Humanizer.Core](https://github.com/Humanizr/Humanizer)
+- パッケージ内の関連ファイル：なし
+
+### Microsoft.Bcl.AsyncInterfaces 8.0.0
+
+- 用途：非同期インターフェイス（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[Microsoft.Bcl.AsyncInterfaces](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition 8.0.0
+
+- 用途：修正プロバイダーの構成（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition.AttributedModel 8.0.0
+
+- 用途：エクスポート属性（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition.AttributedModel](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition.Convention 8.0.0
+
+- 用途：構成規約（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition.Convention](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition.Hosting 8.0.0
+
+- 用途：コンポーネントの読み込み（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition.Hosting](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition.Runtime 8.0.0
+
+- 用途：コンポーネントの解決（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition.Runtime](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Composition.TypedParts 8.0.0
+
+- 用途：型に基づく構成（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Composition.TypedParts](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.IO.Pipelines 8.0.0
+
+- 用途：入出力のバッファー管理（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.IO.Pipelines](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
+### System.Threading.Channels 7.0.0
+
+- 用途：非同期処理間のデータ受け渡し（依存パッケージを通じた参照）
+- 著作者：Microsoft
+- 著作権表記：© Microsoft Corporation. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[System.Threading.Channels](https://github.com/dotnet/runtime)
+- パッケージ内の関連ファイル：`LICENSE.TXT`、`THIRD-PARTY-NOTICES.TXT`
+
 ## テストとカバレッジ
+
+### CommunityToolkit.Mvvm 8.4.2
+
+- 用途：MVVMの属性とコード修正の検証（テストのみで直接参照）
+- 著作者：Microsoft
+- 著作権表記：(c) .NET Foundation and Contributors. All rights reserved.
+- ライセンス：[MIT](https://licenses.nuget.org/MIT)
+- 配布元：[CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)
+- パッケージ内の関連ファイル：`License.md`、`ThirdPartyNotices.txt`
 
 ### Microsoft.NET.Test.Sdk 17.14.1
 

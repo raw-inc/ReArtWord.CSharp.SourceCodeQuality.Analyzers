@@ -1,3 +1,13 @@
+## Release 1.3.0
+
+; コード修正: RAWMVVM006・RAWMVVM007 は、属性の文字列引数を nameof に置き換える個別修正と一括修正に対応します。
+; RAWMVVM025: 文字列と項目変更を通知できる型は除外し、Toolkit が実装を生成する partial プロパティは手書き側で検査します。
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+
 ## Release 1.2.0
 
 ; 診断規則の変更はありません。

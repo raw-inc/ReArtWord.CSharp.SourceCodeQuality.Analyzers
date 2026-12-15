@@ -11,12 +11,12 @@ Coreを基本として、CommunityToolkit.Mvvm を使うプロジェクトには
 | `ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers` | CommunityToolkit.Mvvm を使う ViewModel があるプロジェクト |
 | `ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers` | BlazorなどのRazorコンポーネントがあるプロジェクト |
 
-v1.2.0 は .NET SDK 10.0.400 で検証しています。アナライザーの参照先は Roslyn 4.13.0、アセンブリの対象は `netstandard2.0` です。
+v1.3.0 は .NET SDK 10.0.400 で検証しています。アナライザーの参照先は Roslyn 4.13.0、アセンブリの対象は `netstandard2.0` です。
 検査対象アプリケーションの対象フレームワークとは別の条件です。特定の.NETバージョンでのみ有効になる規則は、各ルール一覧に記載しています。
 
 ## NuGetパッケージを参照する
 
-以下はv1.2.0を参照する設定例です。NuGetフィードは、パッケージの配布元に合わせて指定してください。
+以下はv1.3.0を参照する設定例です。NuGetフィードは、パッケージの配布元に合わせて指定してください。
 ソースからパッケージを作る場合は、[配布パッケージを生成する](../development/releases.md#配布パッケージを生成する)を参照してください。
 
 ### Coreを追加する
@@ -29,7 +29,7 @@ v1.2.0 は .NET SDK 10.0.400 で検証しています。アナライザーの参
 </PropertyGroup>
 <ItemGroup>
   <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers"
-                    Version="1.2.0"
+                    Version="1.3.0"
                     PrivateAssets="all"
                     IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   <AdditionalFiles Include="$(MSBuildProjectFullPath)" />
@@ -47,7 +47,7 @@ Coreに加え、次の参照を追加してください。
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers"
-                  Version="1.2.0"
+                  Version="1.3.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
@@ -58,7 +58,7 @@ Coreに加え、次の参照を追加してください。Razorの検査にCommu
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers"
-                  Version="1.2.0"
+                  Version="1.3.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
@@ -68,9 +68,9 @@ Coreに加え、次の参照を追加してください。Razorの検査にCommu
 `Directory.Packages.props` に使用するパッケージのバージョンを指定し、`.csproj` 側の `PackageReference` から `Version` を外してください。
 
 ```xml
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers" Version="1.2.0" />
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers" Version="1.2.0" />
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers" Version="1.2.0" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers" Version="1.3.0" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers" Version="1.3.0" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers" Version="1.3.0" />
 ```
 
 ## ソースを直接参照する
@@ -108,6 +108,21 @@ Coreの場合は次の形式です。XMLコメントの検査には、この方�
 
 MVVMまたはRazorを使う場合は、CoreのDLLに加えて該当するDLLを指定してください。
 同じアナライザーを、パッケージ・プロジェクト・DLLの複数の方法で重複参照しないでください。
+
+## 診断からコードを修正する
+
+CoreとMVVMのパッケージには、診断用と修正用のDLLが入っています。対応するIDEで診断から修正候補を選び、差分を確認して適用してください。通常のビルドでソースは変わりません。
+対象の規則と一括修正の可否は、[Core](../rules/core.md#コード修正)・[MVVM](../rules/mvvm.md#コード修正)のルール一覧を参照してください。
+
+ソース参照やDLL参照で修正も使う場合は、同じ版の `ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.dll` を `Analyzer` に追加してください。
+MVVMの修正を使う場合は、MVVMのパッケージを使うか、`ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.dll` を同様に追加してください。Toolkitは利用先で参照します。
+コンパイラーやUnityで診断だけを使う場合は、修正用DLLやWorkspacesを追加する必要はありません。
+
+例として、.NET SDK 10.0.400 では次のコマンドで RAW457 の対象をまとめて修正できます。実行後に差分を確認してください。
+
+```powershell
+dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW457 --severity error
+```
 
 ## 設定してビルドする
 

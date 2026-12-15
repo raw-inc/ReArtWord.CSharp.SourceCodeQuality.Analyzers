@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers/ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.csproj" />
+    <Project Path="src/ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes/ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes.csproj" />
     <Project Path="src/ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers/ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.csproj" />
+    <Project Path="src/ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes/ReArtWord.CSharp.SourceCodeQuality.MVVM.CodeFixes.csproj" />
     <Project Path="src/ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers/ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.csproj" />
   </Folder>
   <Folder Name="/tests/">

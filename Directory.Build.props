@@ -17,7 +17,7 @@
     <AnalysisMode>AllEnabledByDefault</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Product>ReArtWord.CSharp.SourceCodeQuality.Analyzers</Product>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>raw inc., Tomonari Hayashi</Authors>
     <Company>raw inc. and Tomonari Hayashi</Company>
     <Copyright>Copyright (C) 2026 raw inc. and Tomonari Hayashi</Copyright>
@@ -34,6 +34,10 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.CodeFixes'))">
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
@@ -63,19 +67,19 @@
              Condition="Exists('$(MSBuildProjectDirectory)\README.md')" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.CodeFixes')) and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.CodeFixes')) and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers\ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.CodeFixes')) and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers.Tests' and '$(MSBuildProjectName)' != 'ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers.Tests'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Directory.Build.props" />
     <AdditionalFiles Include="$(MSBuildProjectFullPath)" />
   </ItemGroup>

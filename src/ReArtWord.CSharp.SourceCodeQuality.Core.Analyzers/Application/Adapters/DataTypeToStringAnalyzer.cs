@@ -50,7 +50,8 @@ public sealed class DataTypeToStringAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!IsTargetProductionType(namedType, context.Compilation))
+        Location? location = ProductionCodeFilter.GetTypeLocation(namedType, context.Compilation, context.CancellationToken);
+        if (location is null)
         {
             return;
         }
@@ -68,7 +69,7 @@ public sealed class DataTypeToStringAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(
             Diagnostic.Create(
                 DiagnosticCatalog.DataTypeToStringRule,
-                GetPrimaryLocation(namedType),
+                location,
                 namedType.Name));
     }
 
@@ -90,48 +91,6 @@ public sealed class DataTypeToStringAnalyzer : DiagnosticAnalyzer
         }
 
         return !namedType.IsAbstract && !namedType.IsStatic;
-    }
-
-    /// <summary>
-    /// 解析対象が本番コード型か判定します。
-    /// </summary>
-    /// <param name="namedType">型シンボルです。</param>
-    /// <param name="compilation">コンパイル情報です。</param>
-    /// <returns>本番コード型の場合は <see langword="true" /> を返します。</returns>
-    private static bool IsTargetProductionType(INamedTypeSymbol namedType, Compilation compilation)
-    {
-        foreach (Location location in namedType.Locations)
-        {
-            if (!location.IsInSource || location.SourceTree is null)
-            {
-                continue;
-            }
-
-            if (ProductionCodeFilter.IsProductionCode(location.SourceTree, compilation))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 診断報告用の主位置を取得します。
-    /// </summary>
-    /// <param name="namedType">型シンボルです。</param>
-    /// <returns>主位置です。</returns>
-    private static Location GetPrimaryLocation(INamedTypeSymbol namedType)
-    {
-        foreach (Location location in namedType.Locations)
-        {
-            if (location.IsInSource)
-            {
-                return location;
-            }
-        }
-
-        return namedType.Locations.FirstOrDefault() ?? Location.None;
     }
 
     /// <summary>

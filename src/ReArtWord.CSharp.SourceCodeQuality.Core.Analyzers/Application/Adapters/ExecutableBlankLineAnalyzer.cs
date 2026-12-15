@@ -58,90 +58,48 @@ public sealed class ExecutableBlankLineAnalyzer : DiagnosticAnalyzer
         }
 
         SourceText sourceText = block.SyntaxTree.GetText(context.CancellationToken);
-        List<LineRange> excludedRanges = CollectNestedExecutableBlockRanges(block, sourceText);
-        AnalyzeBlankLines(context, sourceText, block, excludedRanges);
+        AnalyzeBlankLines(context, sourceText, block);
     }
 
     /// <summary>
-    /// 連続空行を解析します。
+    /// コードの改行だけを数え、文字列やコメント、無効コードの内部にある空行を除外します。
     /// </summary>
-    /// <param name="context">構文ノード解析コンテキストです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="block">解析対象ブロックです。</param>
-    /// <param name="excludedRanges">入れ子実行ブロックの除外行範囲です。</param>
-    private static void AnalyzeBlankLines(
-        SyntaxNodeAnalysisContext context,
-        SourceText sourceText,
-        BlockSyntax block,
-        List<LineRange> excludedRanges)
+    private static void AnalyzeBlankLines(SyntaxNodeAnalysisContext context, SourceText sourceText, BlockSyntax block)
     {
-        int startLine = sourceText.Lines.GetLineFromPosition(block.OpenBraceToken.SpanStart).LineNumber + 1;
-        int endLine = sourceText.Lines.GetLineFromPosition(block.CloseBraceToken.SpanStart).LineNumber - 1;
-        if (endLine < startLine)
+        int previousBlankLine = -2;
+        int streak = 0;
+        foreach (SyntaxTrivia trivia in block.DescendantTrivia(block.Span, ShouldDescend))
         {
-            return;
-        }
-
-        int blankLineStreak = 0;
-        for (int lineNumber = startLine; lineNumber <= endLine; lineNumber++)
-        {
-            if (IsExcludedLine(excludedRanges, lineNumber))
-            {
-                blankLineStreak = 0;
-                continue;
-            }
-
-            if (!IsBlankLine(sourceText, lineNumber))
-            {
-                blankLineStreak = 0;
-                continue;
-            }
-
-            blankLineStreak++;
-            if (blankLineStreak != 2)
+            if (!trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
                 continue;
             }
 
-            TextLine line = sourceText.Lines[lineNumber];
-            context.ReportDiagnostic(
-                Diagnostic.Create(
+            context.CancellationToken.ThrowIfCancellationRequested();
+            TextLine line = sourceText.Lines.GetLineFromPosition(trivia.SpanStart);
+            if (!IsBlankLine(sourceText, line))
+            {
+                continue;
+            }
+
+            streak = line.LineNumber == previousBlankLine + 1 ? streak + 1 : 1;
+            previousBlankLine = line.LineNumber;
+            if (streak == 2)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticCatalog.ExecutableBlankLineRule,
                     Location.Create(block.SyntaxTree, new TextSpan(line.Start, 0))));
-        }
-    }
-
-    /// <summary>
-    /// 入れ子の実行ブロック行範囲を収集します。
-    /// </summary>
-    /// <param name="block">親ブロックです。</param>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <returns>除外行範囲一覧です。</returns>
-    private static List<LineRange> CollectNestedExecutableBlockRanges(
-        BlockSyntax block,
-        SourceText sourceText)
-    {
-        List<LineRange> ranges = [];
-        foreach (BlockSyntax nestedBlock in block.DescendantNodes().OfType<BlockSyntax>())
-        {
-            if (!IsExecutableRootBlock(nestedBlock))
-            {
-                continue;
             }
-
-            int startLine = sourceText.Lines.GetLineFromPosition(nestedBlock.OpenBraceToken.SpanStart).LineNumber;
-            int endLine = sourceText.Lines.GetLineFromPosition(nestedBlock.CloseBraceToken.SpanStart).LineNumber;
-            ranges.Add(new LineRange(startLine, endLine));
         }
 
-        return ranges;
+        // ラムダやローカル関数の本体には別の解析が走るため、ここでは中に入りません。
+        bool ShouldDescend(SyntaxNode node) =>
+            node == block || node is not BlockSyntax nested || !IsExecutableRootBlock(nested);
     }
 
     /// <summary>
-    /// 実行単位の最上位ブロックか判定します。
+    /// 独立して空行を検査する実行ブロックか判定します。
     /// </summary>
-    /// <param name="block">判定対象ブロックです。</param>
-    /// <returns>実行単位の最上位ブロックの場合は <see langword="true" /> を返します。</returns>
     private static bool IsExecutableRootBlock(BlockSyntax block)
     {
         return block.Parent is BaseMethodDeclarationSyntax
@@ -151,69 +109,18 @@ public sealed class ExecutableBlankLineAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 対象行が除外範囲内か判定します。
+    /// 行の文字列を作らずに、改行の前が空白だけか確認します。
     /// </summary>
-    /// <param name="ranges">除外行範囲一覧です。</param>
-    /// <param name="lineNumber">行番号です。</param>
-    /// <returns>除外範囲内の場合は <see langword="true" /> を返します。</returns>
-    private static bool IsExcludedLine(List<LineRange> ranges, int lineNumber)
+    private static bool IsBlankLine(SourceText text, TextLine line)
     {
-        foreach (LineRange range in ranges)
+        for (int index = line.Start; index < line.End; index++)
         {
-            if (range.Contains(lineNumber))
+            if (!char.IsWhiteSpace(text[index]))
             {
-                return true;
+                return false;
             }
         }
 
-        return false;
-    }
-
-    /// <summary>
-    /// 対象行が空行かどうか判定します。
-    /// </summary>
-    /// <param name="sourceText">ソーステキストです。</param>
-    /// <param name="lineNumber">行番号です。</param>
-    /// <returns>空行の場合は <see langword="true" /> を返します。</returns>
-    private static bool IsBlankLine(SourceText sourceText, int lineNumber)
-    {
-        return string.IsNullOrWhiteSpace(sourceText.Lines[lineNumber].ToString());
-    }
-
-    /// <summary>
-    /// 行範囲です。
-    /// </summary>
-    private readonly struct LineRange
-    {
-        /// <summary>
-        /// 行範囲を初期化します。
-        /// </summary>
-        /// <param name="startLine">開始行番号です。</param>
-        /// <param name="endLine">終了行番号です。</param>
-        public LineRange(int startLine, int endLine)
-        {
-            StartLine = startLine;
-            EndLine = endLine;
-        }
-
-        /// <summary>
-        /// 開始行番号を取得します。
-        /// </summary>
-        public int StartLine { get; }
-
-        /// <summary>
-        /// 終了行番号を取得します。
-        /// </summary>
-        public int EndLine { get; }
-
-        /// <summary>
-        /// 指定行が範囲内か判定します。
-        /// </summary>
-        /// <param name="lineNumber">行番号です。</param>
-        /// <returns>範囲内の場合は <see langword="true" /> を返します。</returns>
-        public bool Contains(int lineNumber)
-        {
-            return StartLine <= lineNumber && lineNumber <= EndLine;
-        }
+        return true;
     }
 }

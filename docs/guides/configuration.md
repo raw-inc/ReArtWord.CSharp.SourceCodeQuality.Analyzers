@@ -10,6 +10,7 @@
 | privateフィールドの命名方式 | `.editorconfig` の `RAW120A`／`RAW120B` |
 | XMLコメントをコンパイラーに解析させる設定 | `.props`／`.csproj` の `GenerateDocumentationFile` |
 | クラスの行数、partial宣言数、三項演算子の条件数 | `Directory.Build.props` または `.csproj` |
+| `RAW174`・`RAW175` に共通の[値型の推定サイズの上限](#行数などの上限を変更する) | `Directory.Build.props` または `.csproj` の `RAW174MaxEstimatedStructSize` |
 | 三項演算子の整列に使う全角文字の幅 | `Directory.Build.props` または `.csproj` の `RAW456FullWidthCharacterWidth` |
 | `NoWarn` に指定できる診断ID | `Directory.Build.props` または `.csproj` |
 | Unity向けの判定 | `Directory.Build.props` または `.csproj` の `TargetArchitecture` |
@@ -60,7 +61,7 @@ dotnet_diagnostic.RAW120B.severity = error
 ```
 
 対象は定数を除くprivateフィールドです。アクセス修飾子を省略したprivateフィールドや、static・readonlyフィールドも含みます。
-両方を有効にすると、`RAW120C` が設定の競合を報告します。この場合は名前を変更せず、一方の規則を `none` にしてください。
+両方を有効にすると、`RAW120C` がファイルごとに最初の対象フィールドで設定の競合を1件だけ報告します。この場合は名前を変更せず、一方の規則を `none` にしてください。
 
 専用規則を有効にしたprivateフィールドには、一般のアンダースコア禁止規則 `RAW612` を重ねて適用しません。
 たとえば `_count` は `RAW120B` に適合し、`_count_value` は `RAW120B` で検出します。
