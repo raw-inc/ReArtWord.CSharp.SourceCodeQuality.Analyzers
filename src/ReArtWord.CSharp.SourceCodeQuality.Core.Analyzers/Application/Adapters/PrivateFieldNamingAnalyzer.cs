@@ -58,10 +58,19 @@ public sealed class PrivateFieldNamingAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        bool conflict = withUnderscore && withoutUnderscore;
+        INamedTypeSymbol? generatedCode = conflict
+            ? context.Compilation.GetTypeByMetadataName("System.CodeDom.Compiler.GeneratedCodeAttribute")
+            : null;
         IEnumerable<SyntaxNode> declarations = context.Node.DescendantNodes(
             static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax);
         foreach (FieldDeclarationSyntax declaration in declarations.OfType<FieldDeclarationSyntax>())
         {
+            if (generatedCode is not null && IsGeneratedDeclaration(context, declaration, generatedCode))
+            {
+                continue;
+            }
+
             foreach (VariableDeclaratorSyntax variable in declaration.Declaration.Variables)
             {
                 if (context.SemanticModel.GetDeclaredSymbol(variable, context.CancellationToken) is not IFieldSymbol field
@@ -70,9 +79,16 @@ public sealed class PrivateFieldNamingAnalyzer : DiagnosticAnalyzer
                     continue;
                 }
 
-                if (withUnderscore && withoutUnderscore)
+                if (conflict)
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DiagnosticCatalog.PrivateFieldNamingConflictRule, variable.Identifier.GetLocation()));
+                    Diagnostic diagnostic = Diagnostic.Create(DiagnosticCatalog.PrivateFieldNamingConflictRule, variable.Identifier.GetLocation());
+                    if (!CompilationWithAnalyzers.GetEffectiveDiagnostics(ImmutableArray.Create(diagnostic), context.Compilation)
+                        .Any(static item => !item.IsSuppressed))
+                    {
+                        continue;
+                    }
+
+                    context.ReportDiagnostic(diagnostic);
                     return;
                 }
 
@@ -86,6 +102,30 @@ public sealed class PrivateFieldNamingAnalyzer : DiagnosticAnalyzer
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// 部分型の別の宣言に付いた属性を混同しないよう、フィールドとそれを囲む宣言の属性だけを調べます。
+    /// </summary>
+    private static bool IsGeneratedDeclaration(
+        SyntaxNodeAnalysisContext context, FieldDeclarationSyntax field, INamedTypeSymbol generatedCode)
+    {
+        for (MemberDeclarationSyntax? declaration = field; declaration is not null; declaration = declaration.Parent as TypeDeclarationSyntax)
+        {
+            foreach (AttributeListSyntax list in declaration.AttributeLists)
+            {
+                foreach (AttributeSyntax attribute in list.Attributes)
+                {
+                    var type = context.SemanticModel.GetTypeInfo(attribute, context.CancellationToken).Type;
+                    if (SymbolEqualityComparer.Default.Equals(type, generatedCode))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
