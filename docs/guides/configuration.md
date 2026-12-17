@@ -30,6 +30,7 @@ dotnet_diagnostic.RAW177.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
 dotnet_diagnostic.RAW465.severity = error
 dotnet_diagnostic.RAW466.severity = warning
+dotnet_diagnostic.RAW467.severity = error
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none
 ```
@@ -47,6 +48,7 @@ dotnet_diagnostic.RAW120B.severity = none
 フォルダーやファイルを限定したい場合は、`.editorconfig` のセクションを分けてください。
 ボックス化の検査（`RAW177`）は、クラスやレコードに値型への変更を提案する規則とは個別に設定できます。
 `RAW465` を無効にしても、その対象となる排他的な `if` 文の並びを `RAW466` が代わりに報告することはありません。
+`RAW467` を無効にすると、外側の初期化子の直前でも `RAW431`・`RAW454`・`RAW457` がそれぞれの設定に従って空行・タブ・連続スペースを検査します。
 既存の `.editorconfig` に追記する場合は、すでにある設定との重複を確認してください。
 
 ## privateフィールドの命名方式を選ぶ

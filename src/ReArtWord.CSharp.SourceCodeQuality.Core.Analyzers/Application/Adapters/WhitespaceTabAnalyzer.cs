@@ -60,7 +60,7 @@ public sealed class WhitespaceTabAnalyzer : DiagnosticAnalyzer
             }
 
             int tabIndex = trivia.ToString().IndexOf('\t');
-            if (tabIndex < 0)
+            if (tabIndex < 0 || OuterInitializerAnalyzer.CoversPosition(context, trivia.Token, trivia.SpanStart + tabIndex))
             {
                 continue;
             }

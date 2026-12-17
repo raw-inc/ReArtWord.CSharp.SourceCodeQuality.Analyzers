@@ -84,7 +84,7 @@ public sealed class ExecutableBlankLineAnalyzer : DiagnosticAnalyzer
 
             streak = line.LineNumber == previousBlankLine + 1 ? streak + 1 : 1;
             previousBlankLine = line.LineNumber;
-            if (streak == 2)
+            if (streak == 2 && !OuterInitializerAnalyzer.CoversPosition(context, trivia.Token, line.Start))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticCatalog.ExecutableBlankLineRule,
