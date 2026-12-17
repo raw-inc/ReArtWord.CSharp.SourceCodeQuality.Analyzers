@@ -67,6 +67,7 @@ public sealed class ToolkitNameofCodeFixProvider : CodeFixProvider
             string identifier = SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
             return SyntaxFactory.ParseExpression("nameof(" + identifier + ")").WithTriviaFrom(literal).WithAdditionalAnnotations(marker);
         });
+
         Document updated = document.WithSyntaxRoot(changed);
         SemanticModel? after = await updated.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         if (after is null)
