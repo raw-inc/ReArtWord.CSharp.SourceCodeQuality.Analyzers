@@ -259,8 +259,7 @@ public sealed class MvvmToolkitUsageAnalyzer : DiagnosticAnalyzer
     private static void ReportStringLiteralArguments(
         SyntaxNodeAnalysisContext context,
         AttributeSyntax attribute,
-        DiagnosticDescriptor descriptor)
-    {
+        DiagnosticDescriptor descriptor){
         if (attribute.ArgumentList is null)
         {
             return;

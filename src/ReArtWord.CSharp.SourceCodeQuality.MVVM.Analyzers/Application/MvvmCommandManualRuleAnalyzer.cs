@@ -17,8 +17,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// <param name="fieldDeclaration">field宣言です。</param>
     public static void AnalyzeFieldDeclaration(
         SyntaxNodeAnalysisContext context,
-        FieldDeclarationSyntax fieldDeclaration)
-    {
+        FieldDeclarationSyntax fieldDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, fieldDeclaration))
         {
             return;
@@ -47,8 +46,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// <param name="propertyDeclaration">property宣言です。</param>
     public static void AnalyzePropertyDeclaration(
         SyntaxNodeAnalysisContext context,
-        PropertyDeclarationSyntax propertyDeclaration)
-    {
+        PropertyDeclarationSyntax propertyDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, propertyDeclaration))
         {
             return;
@@ -74,8 +72,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// <param name="objectCreation">ObjectCreation式です。</param>
     public static void AnalyzeObjectCreation(
         SyntaxNodeAnalysisContext context,
-        ObjectCreationExpressionSyntax objectCreation)
-    {
+        ObjectCreationExpressionSyntax objectCreation){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || IsInsideCommandMemberDeclaration(objectCreation))
         {
@@ -103,8 +100,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// <param name="objectCreation">target-typed ObjectCreation式です。</param>
     public static void AnalyzeImplicitObjectCreation(
         SyntaxNodeAnalysisContext context,
-        ImplicitObjectCreationExpressionSyntax objectCreation)
-    {
+        ImplicitObjectCreationExpressionSyntax objectCreation){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || IsInsideCommandMemberDeclaration(objectCreation))
         {
@@ -145,8 +141,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     private static ITypeSymbol? GetObjectCreationTypeSymbol(
         ObjectCreationExpressionSyntax objectCreation,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         TypeInfo typeInfo = semanticModel.GetTypeInfo(objectCreation.Type, cancellationToken);
         if (typeInfo.Type is not null)
         {

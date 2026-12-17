@@ -94,8 +94,7 @@ internal static class MvvmSymbolHelper
     public static bool IsObservablePropertyAttribute(
         AttributeSyntax attribute,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         return IsAttribute(
             attribute,
             semanticModel,
@@ -115,8 +114,7 @@ internal static class MvvmSymbolHelper
     public static bool IsNotifyPropertyChangedForAttribute(
         AttributeSyntax attribute,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         return IsAttribute(
             attribute,
             semanticModel,
@@ -136,8 +134,7 @@ internal static class MvvmSymbolHelper
     public static bool IsRelayCommandAttribute(
         AttributeSyntax attribute,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         return IsAttribute(
             attribute,
             semanticModel,
@@ -217,8 +214,7 @@ internal static class MvvmSymbolHelper
         string namespaceName,
         string attributeTypeName,
         string shortName,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(attribute, cancellationToken);
         if (symbolInfo.Symbol is IMethodSymbol constructorSymbol)
         {
