@@ -96,11 +96,8 @@ internal static class MvvmSymbolHelper
         SemanticModel semanticModel,
         CancellationToken cancellationToken){
         return IsAttribute(
-            attribute,
-            semanticModel,
-            ComponentModelNamespace,
-            "ObservablePropertyAttribute",
-            "ObservableProperty",
+            attribute, semanticModel, ComponentModelNamespace,
+            "ObservablePropertyAttribute", "ObservableProperty",
             cancellationToken);
     }
 
@@ -116,11 +113,8 @@ internal static class MvvmSymbolHelper
         SemanticModel semanticModel,
         CancellationToken cancellationToken){
         return IsAttribute(
-            attribute,
-            semanticModel,
-            ComponentModelNamespace,
-            "NotifyPropertyChangedForAttribute",
-            "NotifyPropertyChangedFor",
+            attribute, semanticModel, ComponentModelNamespace,
+            "NotifyPropertyChangedForAttribute", "NotifyPropertyChangedFor",
             cancellationToken);
     }
 
@@ -136,12 +130,8 @@ internal static class MvvmSymbolHelper
         SemanticModel semanticModel,
         CancellationToken cancellationToken){
         return IsAttribute(
-            attribute,
-            semanticModel,
-            InputNamespace,
-            "RelayCommandAttribute",
-            "RelayCommand",
-            cancellationToken);
+            attribute, semanticModel, InputNamespace,
+            "RelayCommandAttribute", "RelayCommand", cancellationToken);
     }
 
     /// <summary>

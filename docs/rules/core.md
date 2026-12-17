@@ -22,7 +22,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 
 | 適用方法 | 診断ID |
 | --- | --- |
-| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW432、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463、RAW467 |
+| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW432、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463、RAW467、RAW468 |
 | 個別修正のみ | RAW120A、RAW120B、RAW340、RAW420、RAW421、RAW460、RAW612 |
 
 呼び出し先が `CallerArgumentExpression` で引数の式を文字列として受け取る場合、その文字列が変わる修正は提示しません。
@@ -238,6 +238,7 @@ foreach (int number in numbers)
 | RAW465 | Error | テストも含む | 同じ変数を異なる定数と比較する排他的な `if` 文が3つ以上続く場合に、`switch` への変更を要求 |
 | RAW466 | Warning | テストも含む | ガード節を除く独立した `if` 文が3つ以上続く場合に、条件の整理や処理の共通化を提案 |
 | RAW467 | Error | テストも含む | 最後の引数が複数行の初期化子やラムダ本体で終わり、同じ行に `)` が続く場合、外側のオブジェクト初期化子の `{` を `)` の直後に置く |
+| RAW468 | Error | テストも含む | メソッド呼び出しで1行にまとめられる引数の折り返しを検出。長い1行に改行を要求しない |
 
 同じ `var` に RAW420 と RAW421 の両方が出ても、明示型に変更する操作は1件です。
 修正候補は、変数の型、型変換、呼び出し先が変わらないと確認できる場合に限り、宣言ごとに提示します。匿名型を含む場合は修正しません。
@@ -296,7 +297,7 @@ dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW452 --sev
 
 `RAW456` は、入れ子でもそれぞれの `?` の真下に対応する `:` を揃えます。
 同じ行の三項演算子を改行したときは、後続の式で `?` が移動した分だけ、揃っていた `:` の字下げも調整します。
-全角1文字は既定で半角2文字分です。[全角文字の幅](../guides/configuration.md#三項演算子の整列に使う文字幅)を変更できます。
+全角1文字は既定で半角2文字分です。[全角文字の幅](../guides/configuration.md#三項演算子の整列と引数の折り返しに使う文字幅)を変更できます。
 
 `RAW460` は、参照型の `value != null` に対し、C# 7・8では `!(value is null)`、C# 9以降では `value is not null` を提案します。
 C# 7で型パラメーターが参照型と確定しない場合は、`object.ReferenceEquals(value, null)` を使った判定を案内します。
@@ -443,6 +444,36 @@ Layer layer = new(new Brush
 dotnet format whitespace MyProject.csproj --no-restore
 dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW467 --severity error
 ```
+
+### RAW468 メソッド呼び出しの折り返し
+
+RAW468 は、すでに折り返しているメソッド呼び出しを、次の順に検査します。
+[基準値](../guides/configuration.md#行数などの上限を変更する)は既定で64桁です。行の長さや1行に並べる引数の個数に上限はありません。
+
+1. メソッド名の先頭から `)` までが基準値以下なら、呼び出しを1行にまとめます。
+2. 先頭の引数から `)` までなら収まる場合は、`(` の直後だけで折り返します。
+3. どちらも収まらない場合は、隣り合う引数行をつないで末尾の `,` または `)` までが収まる箇所だけを示します。
+
+例えば `await ledger.Save<T>(key, amount);` では、`Save<T>(key, amount)` の幅を数えます。
+字下げ、呼び出し元、後続のチェーン、セミコロンは含めません。引数の区切りはカンマと半角スペース1つで数えます。
+
+次の例では、引数部分だけで65桁になります。引数の先頭2行をまとめると43桁に収まります。
+
+```csharp
+// 修正前
+RecordSale(
+    storeCode, orderDate,
+    productId, unitPrice,
+    itemCount, taxAmount);
+
+// 修正後
+RecordSale(
+    storeCode, orderDate, productId, unitPrice,
+    itemCount, taxAmount);
+```
+
+隣り合う引数行を個別に修正するときは、選んだ境界だけを結合します。一括修正では結合後の幅を使って次の行を判定します。
+コメントや指示行をまたいで改行を取り除いたり、ラムダや文字列などの引数内部を1行にまとめたりはしません。
 
 ## 非同期処理・命名
 

@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis.Text;
-using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Domain.Formatting;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 
@@ -18,29 +17,6 @@ internal static class TernaryDisplay
     internal static decimal GetDisplayColumn(SourceText text, LinePosition position, decimal fullWidth)
     {
         int start = text.Lines[position.Line].Start;
-        int end = start + position.Character;
-        int wide = 0;
-        int narrow = 0;
-        for (int index = start; index < end; index++)
-        {
-            char current = text[index];
-            int codePoint = current;
-            if (char.IsHighSurrogate(current) && index + 1 < end && char.IsLowSurrogate(text[index + 1]))
-            {
-                codePoint = char.ConvertToUtf32(current, text[++index]);
-            }
-
-            if (EastAsianWidth.IsWide(codePoint))
-            {
-                wide++;
-            }
-            else
-            {
-                narrow++;
-            }
-        }
-
-        // ソース全体より大きな幅は整列の結果に影響しないため、乗算のオーバーフローを防ぎます。
-        return narrow + decimal.Ceiling(wide * Math.Min(fullWidth, int.MaxValue));
+        return decimal.Ceiling(DisplayWidth.Measure(text, new TextSpan(start, position.Character), fullWidth));
     }
 }

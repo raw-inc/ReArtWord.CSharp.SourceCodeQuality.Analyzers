@@ -24,8 +24,7 @@ internal static class MvvmCommandManualRuleAnalyzer
         }
 
         ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            fieldDeclaration.Declaration.Type,
-            context.CancellationToken).Type;
+            fieldDeclaration.Declaration.Type, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandType(typeSymbol))
         {
             return;
@@ -52,9 +51,7 @@ internal static class MvvmCommandManualRuleAnalyzer
             return;
         }
 
-        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            propertyDeclaration.Type,
-            context.CancellationToken).Type;
+        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(propertyDeclaration.Type, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandType(typeSymbol))
         {
             return;
@@ -80,8 +77,7 @@ internal static class MvvmCommandManualRuleAnalyzer
         }
 
         ITypeSymbol? typeSymbol = GetObjectCreationTypeSymbol(
-            objectCreation,
-            context.SemanticModel,
+            objectCreation, context.SemanticModel,
             context.CancellationToken);
         if (!MvvmSymbolHelper.IsManualCommandCreationType(typeSymbol))
         {
@@ -107,9 +103,7 @@ internal static class MvvmCommandManualRuleAnalyzer
             return;
         }
 
-        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            objectCreation,
-            context.CancellationToken).Type;
+        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(objectCreation, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandCreationType(typeSymbol))
         {
             return;

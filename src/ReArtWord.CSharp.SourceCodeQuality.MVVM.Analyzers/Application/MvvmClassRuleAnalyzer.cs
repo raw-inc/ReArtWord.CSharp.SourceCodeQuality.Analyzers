@@ -23,9 +23,7 @@ internal static class MvvmClassRuleAnalyzer
             return;
         }
 
-        INamedTypeSymbol? typeSymbol = context.SemanticModel.GetDeclaredSymbol(
-            classDeclaration,
-            context.CancellationToken) as INamedTypeSymbol;
+        INamedTypeSymbol? typeSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclaration, context.CancellationToken) as INamedTypeSymbol;
         if (typeSymbol is null || MvvmViewModelSymbolHelper.IsToolkitOwnedType(typeSymbol))
         {
             return;
@@ -79,9 +77,7 @@ internal static class MvvmClassRuleAnalyzer
 
         foreach (BaseTypeSyntax baseType in classDeclaration.BaseList.Types)
         {
-            ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-                baseType.Type,
-                context.CancellationToken).Type;
+            ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(baseType.Type, context.CancellationToken).Type;
             if (!MvvmViewModelSymbolHelper.IsNotifyPropertyChangedInterface(typeSymbol))
             {
                 continue;

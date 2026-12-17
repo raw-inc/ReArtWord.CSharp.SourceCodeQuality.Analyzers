@@ -42,8 +42,7 @@ public sealed class MvvmToolkitUsageAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(AnalyzeAttribute, SyntaxKind.Attribute);
         context.RegisterSyntaxNodeAction(AnalyzeMethodDeclaration, SyntaxKind.MethodDeclaration);
         context.RegisterSyntaxNodeAction(
-            AnalyzeAssignment,
-            SyntaxKind.AddAssignmentExpression,
+            AnalyzeAssignment, SyntaxKind.AddAssignmentExpression,
             SyntaxKind.SubtractAssignmentExpression);
         context.RegisterSyntaxNodeAction(AnalyzeTypeName, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         context.RegisterSyntaxNodeAction(AnalyzeMemberAccess, SyntaxKind.SimpleMemberAccessExpression);

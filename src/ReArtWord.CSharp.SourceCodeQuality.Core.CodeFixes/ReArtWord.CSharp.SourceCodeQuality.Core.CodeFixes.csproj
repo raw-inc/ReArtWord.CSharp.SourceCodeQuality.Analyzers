@@ -14,9 +14,13 @@
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Contracts\Configuration\TargetArchitecture.cs" Link="Shared\Contracts\Configuration\TargetArchitecture.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Configuration\TargetArchitecturePolicy.cs" Link="Shared\Domain\Configuration\TargetArchitecturePolicy.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Formatting\EastAsianWidth.cs" Link="Shared\Domain\Formatting\EastAsianWidth.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Domain\Formatting\SeparatedListWidth.cs" Link="Shared\Domain\Formatting\SeparatedListWidth.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\DisplayWidth.cs" Link="Shared\Application\Formatting\DisplayWidth.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\InterpolationLayout.cs" Link="Shared\Application\Formatting\InterpolationLayout.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\InvocationLayout.cs" Link="Shared\Application\Formatting\InvocationLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\MethodBraceLayout.cs" Link="Shared\Application\Formatting\MethodBraceLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\OuterInitializerLayout.cs" Link="Shared\Application\Formatting\OuterInitializerLayout.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\SeparatedListLayout.cs" Link="Shared\Application\Formatting\SeparatedListLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\TernaryDisplay.cs" Link="Shared\Application\Formatting\TernaryDisplay.cs" />
   </ItemGroup>
 </Project>
