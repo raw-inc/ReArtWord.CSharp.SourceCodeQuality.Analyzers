@@ -31,7 +31,7 @@ internal static class AnalyzerPropertyNames
     public const string Raw455TernaryConditionCountThreshold = "RAW455TernaryConditionCountThreshold";
 
     /// <summary>
-    /// RAW456とRAW468で全角1文字を半角何文字分として扱うかを指定するプロパティ名です。
+    /// RAW456・RAW468・RAW469で全角1文字を半角何文字分として扱うかを指定するプロパティ名です。
     /// </summary>
     public const string Raw456FullWidthCharacterWidth = "RAW456FullWidthCharacterWidth";
 
@@ -39,6 +39,11 @@ internal static class AnalyzerPropertyNames
     /// メソッド呼び出しの折り返しを省ける幅を指定します。
     /// </summary>
     public const string Raw468InvocationWrapThreshold = "RAW468InvocationWrapThreshold";
+
+    /// <summary>
+    /// メソッド宣言で仮引数の折り返しを省ける幅を指定します。
+    /// </summary>
+    public const string Raw469DeclarationWrapThreshold = "RAW469DeclarationWrapThreshold";
 
     /// <summary>
     /// RAW301のNoWarn許可IDリストプロパティ名です。

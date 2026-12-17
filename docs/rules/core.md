@@ -22,7 +22,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 
 | 適用方法 | 診断ID |
 | --- | --- |
-| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW432、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463、RAW467、RAW468 |
+| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW432、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463、RAW467、RAW468、RAW469 |
 | 個別修正のみ | RAW120A、RAW120B、RAW340、RAW420、RAW421、RAW460、RAW612 |
 
 呼び出し先が `CallerArgumentExpression` で引数の式を文字列として受け取る場合、その文字列が変わる修正は提示しません。
@@ -239,6 +239,7 @@ foreach (int number in numbers)
 | RAW466 | Warning | テストも含む | ガード節を除く独立した `if` 文が3つ以上続く場合に、条件の整理や処理の共通化を提案 |
 | RAW467 | Error | テストも含む | 最後の引数が複数行の初期化子やラムダ本体で終わり、同じ行に `)` が続く場合、外側のオブジェクト初期化子の `{` を `)` の直後に置く |
 | RAW468 | Error | テストも含む | メソッド呼び出しで1行にまとめられる引数の折り返しを検出。長い1行に改行を要求しない |
+| RAW469 | Error | テストも含む | メソッド宣言で1行にまとめられる仮引数の折り返しを検出。長い1行に改行を要求しない |
 
 同じ `var` に RAW420 と RAW421 の両方が出ても、明示型に変更する操作は1件です。
 修正候補は、変数の型、型変換、呼び出し先が変わらないと確認できる場合に限り、宣言ごとに提示します。匿名型を含む場合は修正しません。
@@ -277,11 +278,14 @@ public static int Area(int width, int height)
     return width * height;
 }
 
-public static int Volume(
-    int width, int height, int depth){
-    return width * height * depth;
+public static decimal CalculatePackageVolume(
+    decimal insideWidth, decimal insideHeight, decimal insideDepth, decimal paddingThickness, int packageCount){
+    decimal padding = 2 * paddingThickness;
+    return (insideWidth + padding) * (insideHeight + padding) * (insideDepth + padding) * packageCount;
 }
 ```
+
+`CalculatePackageVolume` はメソッド名から `)` までが130桁、仮引数から `)` までは107桁です。[RAW469](#raw469-メソッド宣言の折り返し) の既定値では `(` の直後で折り返せます。
 
 連結の修正では、`)` と `{` の間の空白・改行・字下げだけを削除します。間にコメントや指示行がある場合は連結しません。
 RAW452 が有効な箇所では、RAW454・RAW457 でタブや連続スペースを修正しても `){` になります。
@@ -474,6 +478,41 @@ RecordSale(
 
 隣り合う引数行を個別に修正するときは、選んだ境界だけを結合します。一括修正では結合後の幅を使って次の行を判定します。
 コメントや指示行をまたいで改行を取り除いたり、ラムダや文字列などの引数内部を1行にまとめたりはしません。
+
+### RAW469 メソッド宣言の折り返し
+
+RAW469 は、折り返しているメソッド宣言を次の順に検査します。
+[基準値](../guides/configuration.md#行数などの上限を変更する)は既定で128桁です。長い1行を折り返す必要はありません。
+
+1. メソッド名の先頭から `)` までが基準値以下なら、メソッド名と仮引数を1行にまとめます。
+2. 先頭の仮引数から `)` までなら収まる場合は、`(` の直後だけで折り返します。
+3. どちらも収まらない場合は、隣り合う仮引数行をつないで末尾の `,` または `)` までが収まる箇所だけを示します。
+
+型パラメーターと、仮引数の属性、修飾子、型、名前、既定値を含め、区切りはカンマと半角スペース1つで数えます。
+字下げ、メソッドの属性や修飾子、戻り値型、`where` 制約、`{`・`=>`・`;` は含めません。
+式形式のメソッドや本体のない宣言も検査します。コンストラクター、ローカル関数、ラムダ式は対象外です。
+
+```csharp
+// 修正前
+public static int Area(
+    int width,
+    int height){
+    return width * height;
+}
+
+// 修正後
+public static int Area(int width, int height)
+{
+    return width * height;
+}
+```
+
+隣り合う行の個別修正では選んだ改行だけを取り除き、一括修正では結合後の幅で次の行を判定します。
+コメントや指示行をまたいで結合したり、複数行の既定値を1行にまとめたりはしません。
+
+RAW452 が有効なら、RAW469 の修正後に仮引数の折り返しが残り、直後に本体が続く場合は `){` とし、それ以外は `{` を次の行に置きます。
+宣言を1行にまとめられる場合は、RAW469 の修正で波括弧も整うため、RAW452 で波括弧の連結を求めません。
+RAW452 が無効なら波括弧の位置は変えません。RAW469 が無効なら、RAW452 は仮引数の折り返しを変えずに波括弧だけを整えます。
 
 ## 非同期処理・命名
 

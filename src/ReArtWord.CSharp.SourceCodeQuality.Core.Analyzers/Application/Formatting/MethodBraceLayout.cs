@@ -18,7 +18,7 @@ internal static class MethodBraceLayout
     /// <summary>
     /// 仮引数リストの両端が別の行にあり、直後に本体が続く場合に限り、間の空白を削除します。
     /// </summary>
-    internal static BracePlacement GetPlacement(SyntaxToken brace, SourceText text, out TextSpan gap)
+    internal static BracePlacement GetPlacement(SyntaxToken brace, SourceText text, out TextSpan gap, bool? wrappedAfterEdit = null)
     {
         gap = default;
         if (!brace.IsKind(SyntaxKind.OpenBraceToken) || brace.IsMissing)
@@ -28,7 +28,7 @@ internal static class MethodBraceLayout
 
         if (brace.Parent is not BlockSyntax { Parent: MethodDeclarationSyntax method })
         {
-            return BracePlacement.NewLine;
+            return NewLineIfNeeded(brace, text);
         }
 
         if (method.ContainsDiagnostics && method.GetDiagnostics().Any(static d => d.Severity == DiagnosticSeverity.Error))
@@ -38,10 +38,11 @@ internal static class MethodBraceLayout
 
         ParameterListSyntax parameters = method.ParameterList;
         SyntaxToken close = parameters.CloseParenToken;
-        if (text.Lines.GetLineFromPosition(parameters.OpenParenToken.SpanStart).Span.Contains(close.Span)
-            || close.GetNextToken(includeZeroWidth: true) != brace)
+        // 仮引数も同時に修正する場合は、修正後に折り返しが残るかで判定します。
+        bool wrapped = wrappedAfterEdit ?? !text.Lines.GetLineFromPosition(parameters.OpenParenToken.SpanStart).Span.Contains(close.Span);
+        if (!wrapped || close.GetNextToken(includeZeroWidth: true) != brace)
         {
-            return BracePlacement.NewLine;
+            return NewLineIfNeeded(brace, text);
         }
 
         gap = TextSpan.FromBounds(close.Span.End, brace.SpanStart);
@@ -54,6 +55,23 @@ internal static class MethodBraceLayout
         }
 
         return gap.IsEmpty ? BracePlacement.Preserve : BracePlacement.Join;
+    }
+
+    /// <summary>
+    /// 行頭から開き波括弧までに空白しかなければ、すでに改行されているので移動しません。
+    /// </summary>
+    private static BracePlacement NewLineIfNeeded(SyntaxToken brace, SourceText text)
+    {
+        TextLine line = text.Lines.GetLineFromPosition(brace.SpanStart);
+        for (int position = line.Start; position < brace.SpanStart; position++)
+        {
+            if (!char.IsWhiteSpace(text[position]))
+            {
+                return BracePlacement.NewLine;
+            }
+        }
+
+        return BracePlacement.Preserve;
     }
 }
 

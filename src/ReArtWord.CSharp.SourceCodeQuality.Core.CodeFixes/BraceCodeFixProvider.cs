@@ -53,9 +53,36 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
             return false;
         }
 
-        // 修正前の位置で、ファイル別設定と pragma による抑制を確認します。
+        return IsPlacementEnabled(Location.Create(brace.SyntaxTree!, gap), compilation);
+    }
+
+    /// <summary>
+    /// 仮引数の折り返しを直した後の配置に合わせ、同じ宣言の開き波括弧だけを調整します。
+    /// </summary>
+    internal static TextChange? GetMethodBraceChange(MethodDeclarationSyntax method, bool wrapped, SourceText text, Compilation compilation)
+    {
+        SyntaxToken brace = method.Body?.OpenBraceToken ?? default;
+        BracePlacement placement = MethodBraceLayout.GetPlacement(brace, text, out TextSpan gap, wrapped);
+        if (placement == BracePlacement.Join && IsPlacementEnabled(Location.Create(method.SyntaxTree, gap), compilation))
+        {
+            return new TextChange(gap, string.Empty);
+        }
+
+        if (placement == BracePlacement.NewLine && IsPlacementEnabled(brace.GetLocation(), compilation))
+        {
+            return new TextChange(LeadingSpace(text, brace.SpanStart), FirstLineBreak(text) + LineIndent(text, method));
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 修正前の位置で、ファイル別設定と pragma による抑制を確認します。
+    /// </summary>
+    private static bool IsPlacementEnabled(Location location, Compilation compilation)
+    {
         Diagnostic diagnostic = Diagnostic.Create("RAW452", "可読性", string.Empty, DiagnosticSeverity.Error,
-            DiagnosticSeverity.Error, isEnabledByDefault: true, warningLevel: 0, location: Location.Create(brace.SyntaxTree!, gap));
+            DiagnosticSeverity.Error, isEnabledByDefault: true, warningLevel: 0, location: location);
         return CompilationWithAnalyzers.GetEffectiveDiagnostics(ImmutableArray.Create(diagnostic), compilation)
             .Any(static item => !item.IsSuppressed);
     }
@@ -127,9 +154,7 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
         var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
         int width = options.GetOption(FormattingOptions.IndentationSize);
         string unit = options.GetOption(FormattingOptions.UseTabs) ? "\t" : new string(' ', width is > 0 and <= 256 ? width : 4);
-        string newline = text.Lines.Count > 1
-            ? text.ToString(TextSpan.FromBounds(text.Lines[0].End, text.Lines[1].Start))
-            : options.GetOption(FormattingOptions.NewLine);
+        string newline = text.Lines.Count > 1 ? FirstLineBreak(text) : options.GetOption(FormattingOptions.NewLine);
         foreach (SyntaxToken brace in braces)
         {
             SyntaxNode? header = brace.Parent is BlockSyntax or AccessorListSyntax ? brace.Parent.Parent : brace.Parent;
@@ -200,10 +225,26 @@ public sealed class BraceCodeFixProvider : CodeFixProvider
                 return Indent(statement.Parent!) + unit;
             }
 
-            TextLine line = text.Lines.GetLineFromPosition(header.SpanStart);
-            string content = line.ToString();
-            return content.Substring(0, content.Length - content.TrimStart().Length);
+            return LineIndent(text, header);
         }
+    }
+
+    /// <summary>
+    /// 文書の先頭の改行コードを使います。
+    /// </summary>
+    private static string FirstLineBreak(SourceText text)
+    {
+        TextLine line = text.Lines[0];
+        return text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
+    }
+
+    /// <summary>
+    /// 宣言や制御文の先頭行と同じ字下げを取得します。
+    /// </summary>
+    private static string LineIndent(SourceText text, SyntaxNode header)
+    {
+        string content = text.Lines.GetLineFromPosition(header.SpanStart).ToString();
+        return content.Substring(0, content.Length - content.TrimStart().Length);
     }
 
     /// <summary>

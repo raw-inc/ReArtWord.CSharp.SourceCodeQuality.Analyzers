@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Domain.Formatting;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 
@@ -40,25 +41,30 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(
-            AnalyzeOpenBracePlacement,
-            SyntaxKind.Block,
-            SyntaxKind.SwitchStatement,
-            SyntaxKind.ClassDeclaration,
-            SyntaxKind.StructDeclaration,
-            SyntaxKind.InterfaceDeclaration,
-            SyntaxKind.EnumDeclaration,
-            SyntaxKind.RecordDeclaration,
-            SyntaxKind.RecordStructDeclaration,
-            SyntaxKind.NamespaceDeclaration,
-            SyntaxKind.AccessorList);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            DeclarationLayout layout = new(start.Options, start.CancellationToken);
+            start.RegisterSyntaxNodeAction(
+                node => AnalyzeOpenBracePlacement(node, layout),
+                SyntaxKind.Block,
+                SyntaxKind.SwitchStatement,
+                SyntaxKind.ClassDeclaration,
+                SyntaxKind.StructDeclaration,
+                SyntaxKind.InterfaceDeclaration,
+                SyntaxKind.EnumDeclaration,
+                SyntaxKind.RecordDeclaration,
+                SyntaxKind.RecordStructDeclaration,
+                SyntaxKind.NamespaceDeclaration,
+                SyntaxKind.AccessorList);
+        });
     }
 
     /// <summary>
     /// 開き波括弧の配置を解析します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
-    private static void AnalyzeOpenBracePlacement(SyntaxNodeAnalysisContext context)
+    /// <param name="layout">仮引数の折り返しを判定する設定です。</param>
+    private static void AnalyzeOpenBracePlacement(SyntaxNodeAnalysisContext context, DeclarationLayout layout)
     {
         SyntaxToken openBraceToken = GetOpenBraceToken(context.Node);
         if (!openBraceToken.IsKind(SyntaxKind.OpenBraceToken) || openBraceToken.IsMissing)
@@ -81,6 +87,14 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
         BracePlacement placement = MethodBraceLayout.GetPlacement(openBraceToken, text, out TextSpan gap);
         if (placement == BracePlacement.Join)
         {
+            // RAW469 で宣言が1行に戻る場合、直後に取り消すことになる連結は案内しません。
+            if (context.Node.Parent is MethodDeclarationSyntax method
+                && layout.Measure(method, text, context.CancellationToken) is { Kind: ListWrapKind.SingleLine } list
+                && DeclarationWrapAnalyzer.WillRemoveBreak(context.Compilation, method, list))
+            {
+                return;
+            }
+
             context.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticCatalog.BlockOpenBracePlacementRule,
                 Location.Create(syntaxTree, gap),
@@ -89,8 +103,7 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (placement == BracePlacement.NewLine && HasNonWhitespaceBeforeOpenBraceOnLine(openBraceToken, text)
-            && InterpolationLayout.CanInsertLineBreak(context.Node))
+        if (placement == BracePlacement.NewLine && InterpolationLayout.CanInsertLineBreak(context.Node))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticCatalog.BlockOpenBracePlacementRule,
@@ -115,26 +128,5 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             AccessorListSyntax accessorList => accessorList.OpenBraceToken,
             _ => default,
         };
-    }
-
-    /// <summary>
-    /// 開き波括弧の同一行前方に空白以外の文字があるか判定します。
-    /// </summary>
-    /// <param name="openBraceToken">開き波括弧トークンです。</param>
-    /// <param name="sourceText">解析対象のソースです。</param>
-    /// <returns>空白以外の文字がある場合は <see langword="true" /> を返します。</returns>
-    private static bool HasNonWhitespaceBeforeOpenBraceOnLine(SyntaxToken openBraceToken, SourceText sourceText)
-    {
-        TextLine line = sourceText.Lines.GetLineFromPosition(openBraceToken.SpanStart);
-
-        for (int position = line.Start; position < openBraceToken.SpanStart; position++)
-        {
-            if (!char.IsWhiteSpace(sourceText[position]))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
