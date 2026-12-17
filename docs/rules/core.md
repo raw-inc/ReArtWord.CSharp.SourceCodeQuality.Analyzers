@@ -66,6 +66,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW150 | Error | テストを除く | トップレベルのclass／struct宣言を1ファイルに1つまでに制限。recordは別規則で扱う |
 | RAW151 | Error | テストを除く | recordだけを宣言するファイルでは、トップレベルのrecordを1つまでに制限 |
 | RAW152 | Error | テストを除く | class／structと同じファイルに宣言したrecordの、別ファイルからの参照を検出 |
+| RAW153 | Error | テストを除く | 実行可能なC#プロジェクトで最上位レベルのステートメントを禁止し、明示的な `Main` メソッドを要求 |
 | RAW160 | Warning | テストを除く | public asyncメソッドがEnumerable系の型を返す場合に、`IAsyncEnumerable` の利用を提案。.NET 6以降が対象 |
 | RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
 | RAW171 | Warning | テストを除く | 別名を含む `DateTime` の型名を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
@@ -80,6 +81,10 @@ RAW120A・RAW120B・RAW612 の名前変更では、別のファイルにある�
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
+
+`RAW153` は、ファイル名にかかわらず、最初の最上位レベルの文の先頭に1件だけ報告します。
+`global using` や型宣言、スクリプトは対象外です。既存の型に `Main` を追加するだけでは、ファイル直下の文は残ります。
+[起動処理を Main に移す](../guides/installation.md#起動処理を-main-に移す)際は、引数、非同期処理、終了コードに合う宣言を選んでください。
 
 `RAW172` は、`LibraryImportAttribute` を参照できるプロジェクトで検査します。
 変更する場合は、partial宣言、unsafeの許可、文字列マーシャリング、呼出し規約などの互換性を確認してください。自動修正は提供していません。
