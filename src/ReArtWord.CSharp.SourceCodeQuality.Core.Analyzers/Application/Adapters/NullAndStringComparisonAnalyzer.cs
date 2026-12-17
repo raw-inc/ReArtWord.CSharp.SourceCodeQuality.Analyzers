@@ -52,6 +52,7 @@ public sealed class NullAndStringComparisonAnalyzer : DiagnosticAnalyzer
                 SyntaxKind.EqualsExpression,
                 SyntaxKind.NotEqualsExpression);
         });
+
         context.RegisterSyntaxNodeAction(AnalyzeInvocationExpression, SyntaxKind.InvocationExpression);
     }
 
