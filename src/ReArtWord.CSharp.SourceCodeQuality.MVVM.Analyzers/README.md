@@ -12,13 +12,13 @@ Coreと併用し、MVVMを実装するプロジェクトへ追加してくださ
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers"
-                  Version="1.3.1"
+                  Version="1.4.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
 
 ソース参照・DLL参照を含む手順は[導入する](https://github.com/raw-inc/ReArtWord.CSharp.SourceCodeQuality.Analyzers/blob/main/docs/guides/installation.md)を参照してください。
-v1.3.1は.NET SDK 10.0.400で検証しています。
+v1.4.0は.NET SDK 10.0.400で検証しています。
 
 ## ルールと設定
 
