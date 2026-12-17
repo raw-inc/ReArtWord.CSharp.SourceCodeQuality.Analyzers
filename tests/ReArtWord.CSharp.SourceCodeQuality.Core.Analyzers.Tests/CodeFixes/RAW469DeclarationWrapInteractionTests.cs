@@ -36,7 +36,20 @@ public sealed class RAW469DeclarationWrapInteractionTests
     }
 
     /// <summary>
-    /// RAW452 と RAW469 の両方が出た場合は、どちらを先に直しても同じ配置になります。
+    /// 既定の基準値で宣言を1行に戻すときは、波括弧を連結する診断を重ねません。
+    /// </summary>
+    /// <returns>検証処理です。</returns>
+    [Fact]
+    public async Task RAW469_宣言を1行に戻す前に波括弧の連結を求めない()
+    {
+        using CodeFixTest test = new(new DeclarationWrapCodeFixProvider(), new DeclarationWrapAnalyzer(), new BracePlacementAnalyzer());
+        Document document = test.Create(Head + Wrapped + NextLine + Tail);
+        Assert.Equal("RAW469", Assert.Single(await test.AnalyzeAsync(document).ConfigureAwait(true)).Id);
+        await test.VerifyAsync(document, Head + Single + NextLine + Tail).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// 1行に戻す場合は連結を案内せず、折り返しが残る場合はどちらを先に直しても同じ配置になります。
     /// </summary>
     [Theory]
     [InlineData("", "", NextLine)]
@@ -49,6 +62,13 @@ public sealed class RAW469DeclarationWrapInteractionTests
         string expected = Head + prefix + "Sum(" + afterOpen + "int x, int y)" + beforeBrace + Tail;
         var diagnostics = await wrap.AnalyzeAsync(document).ConfigureAwait(true);
         Diagnostic declaration = Assert.Single(diagnostics, static d => d.Id == "RAW469");
+        if (string.IsNullOrEmpty(afterOpen))
+        {
+            Assert.Single(diagnostics);
+            await wrap.VerifyAsync(document, expected).ConfigureAwait(true);
+            return;
+        }
+
         Diagnostic brace = Assert.Single(diagnostics, static d => d.Id == "RAW452");
         var action = Assert.Single(await wrap.ActionsAsync(document, declaration).ConfigureAwait(true));
         Document single = await CodeFixTest.ApplyAsync(document, action).ConfigureAwait(true);

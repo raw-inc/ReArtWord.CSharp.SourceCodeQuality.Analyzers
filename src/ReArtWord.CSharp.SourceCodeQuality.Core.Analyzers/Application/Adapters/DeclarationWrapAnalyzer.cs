@@ -50,9 +50,25 @@ public sealed class DeclarationWrapAnalyzer : DiagnosticAnalyzer
 
         foreach (var join in list.FindJoins())
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticCatalog.DeclarationWrapRule, Location.Create(method.SyntaxTree, join.Break),
-                DiagnosticCatalog.DeclarationWrapMessage(list.Kind)));
+            context.ReportDiagnostic(CreateDiagnostic(method, list, join.Break));
         }
     }
+
+    /// <summary>
+    /// 宣言を1行にまとめる診断が、実際の改行位置で有効か確認します。
+    /// </summary>
+    /// <param name="compilation">診断設定を含むコンパイルです。</param>
+    /// <param name="method">対象のメソッドです。</param>
+    /// <param name="list">1行に収まる仮引数リストです。</param>
+    /// <returns>RAW469 が改行の削除を求める場合は true です。</returns>
+    internal static bool WillRemoveBreak(Compilation compilation, MethodDeclarationSyntax method, SeparatedListLayout list)
+    {
+        var join = list.FindJoins().FirstOrDefault();
+        return !join.Break.IsEmpty && CompilationWithAnalyzers.GetEffectiveDiagnostics(
+            [CreateDiagnostic(method, list, join.Break)], compilation).Any(static item => !item.IsSuppressed);
+    }
+
+    private static Diagnostic CreateDiagnostic(MethodDeclarationSyntax method, SeparatedListLayout list, TextSpan span) =>
+        Diagnostic.Create(DiagnosticCatalog.DeclarationWrapRule, Location.Create(method.SyntaxTree, span),
+            DiagnosticCatalog.DeclarationWrapMessage(list.Kind));
 }

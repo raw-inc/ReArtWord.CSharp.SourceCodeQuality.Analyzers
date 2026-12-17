@@ -15,6 +15,9 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests.CodeFixes;
 [SuppressMessage("Reliability", "CA2007", Justification = "xUnitテストではConfigureAwaitを付けません。")]
 public sealed class RAW441CodeFixTests
 {
+    // RAW452 単独の検証では、短い仮引数リストも折り返したままにします。
+    private const string KeepParameterBreaks = "[Target.cs]\ndotnet_diagnostic.RAW469.severity = none";
+
     /// <summary>
     /// 個別修正と一括修正の結果を文書全体で比較します。
     /// </summary>
@@ -152,7 +155,7 @@ public sealed class RAW441CodeFixTests
         const string end = "{ }\n}";
         string source = first + " " + second + "\n    " + third + "  " + end;
         string expected = first + "\n    " + second + third + end;
-        Document document = test.Create(source);
+        Document document = test.Create(source, config: KeepParameterBreaks);
         await test.VerifyAsync(document, expected);
         Document updated = await test.ApplyAllAsync(document, await test.AnalyzeAsync(document));
         Assert.Equal(Tokens((await document.GetSyntaxRootAsync())!), Tokens((await updated.GetSyntaxRootAsync())!));
@@ -185,7 +188,7 @@ public sealed class RAW441CodeFixTests
                     int value)
             """;
         const string body = "{\n#warning 確認用\n    }\n}";
-        Document document = test.Create(header + "\n    " + rest + " " + body);
+        Document document = test.Create(header + "\n    " + rest + " " + body, config: KeepParameterBreaks);
         await test.VerifyAsync(document, header + rest + body);
     }
 
@@ -252,7 +255,7 @@ public sealed class RAW441CodeFixTests
             : new(new TokenSpacingCodeFixProvider(), new OperatorSeparatorSpacingAnalyzer());
         using CodeFixTest braces = new(new BraceCodeFixProvider(), new BracePlacementAnalyzer(),
             new WhitespaceTabAnalyzer(), new OperatorSeparatorSpacingAnalyzer());
-        Document document = spacing.Create(header + gap + body);
+        Document document = spacing.Create(header + gap + body, config: KeepParameterBreaks);
         await spacing.VerifyAsync(document, header + body);
         var diagnostics = await braces.AnalyzeAsync(document);
         Assert.Contains(diagnostics, d => d.Id == id);
