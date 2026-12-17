@@ -96,7 +96,10 @@ public sealed class CommentSpacingAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        bool afterBrace = OpenBraceLineRegex.IsMatch(sourceText.Lines[previous].ToString().TrimEnd());
+        // 「}; // {」のような行末コメントの波括弧は、ブロックの開始ではありません。
+        TextLine before = sourceText.Lines[previous];
+        Match match = OpenBraceLineRegex.Match(before.ToString().TrimEnd());
+        bool afterBrace = match.Success && context.Node.FindToken(before.Start + match.Index).IsKind(SyntaxKind.OpenBraceToken);
         int required = afterBrace ? 0 : 1;
         int actual = lineNumber - previous - 1;
         if (actual == required)

@@ -43,12 +43,13 @@ public sealed class WhitespaceTabCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
-        if (root is null || caller is null)
+        SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (root is null || model is null)
         {
             return null;
         }
 
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         int width = await GetTabWidthAsync(document, root.SyntaxTree, cancellationToken).ConfigureAwait(false);
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<TextSpan, TextChange> changes = [];
@@ -59,6 +60,13 @@ public sealed class WhitespaceTabCodeFixProvider : CodeFixProvider
             if (diagnostic.Location.SourceTree != root.SyntaxTree || !trivia.IsKind(SyntaxKind.WhitespaceTrivia)
                 || changes.ContainsKey(trivia.Span) || caller.IsCaptured(root, trivia.Span))
             {
+                continue;
+            }
+
+            SyntaxToken brace = trivia.Token.IsKind(SyntaxKind.CloseParenToken) ? trivia.Token.GetNextToken() : trivia.Token;
+            if (BraceCodeFixProvider.TryGetJoinGap(brace, text, model.Compilation, out TextSpan gap) && gap.Contains(trivia.Span))
+            {
+                changes[gap] = new TextChange(gap, string.Empty);
                 continue;
             }
 

@@ -35,8 +35,7 @@ internal static class MvvmSyntaxHelper
     public static INamedTypeSymbol? GetContainingClassSymbol(
         SyntaxNode node,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         ClassDeclarationSyntax? classDeclaration = node.FirstAncestorOrSelf<ClassDeclarationSyntax>();
         if (classDeclaration is null)
         {
@@ -56,8 +55,7 @@ internal static class MvvmSyntaxHelper
     public static INamedTypeSymbol? GetContainingViewModelSymbol(
         SyntaxNode node,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         INamedTypeSymbol? typeSymbol = GetContainingClassSymbol(node, semanticModel, cancellationToken);
         if (MvvmViewModelSymbolHelper.IsViewModel(typeSymbol))
         {
@@ -95,8 +93,7 @@ internal static class MvvmSyntaxHelper
         SyntaxList<AttributeListSyntax> attributeLists,
         SemanticModel semanticModel,
         Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         foreach (AttributeListSyntax attributeList in attributeLists)
         {
             foreach (AttributeSyntax attribute in attributeList.Attributes)
@@ -121,8 +118,7 @@ internal static class MvvmSyntaxHelper
         SyntaxList<AttributeListSyntax> attributeLists,
         SemanticModel semanticModel,
         Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         return GetMatchingAttributes(attributeLists, semanticModel, predicate, cancellationToken).Any();
     }
 
@@ -134,8 +130,7 @@ internal static class MvvmSyntaxHelper
     /// <returns>直前コメントがある場合は <see langword="true" /> を返します。</returns>
     public static bool HasJapaneseLineCommentImmediatelyBefore(
         AttributeListSyntax attributeList,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         FileLinePositionSpan span = attributeList.SyntaxTree.GetLineSpan(attributeList.Span, cancellationToken);
         int startLine = span.StartLinePosition.Line;
         if (startLine < 1)

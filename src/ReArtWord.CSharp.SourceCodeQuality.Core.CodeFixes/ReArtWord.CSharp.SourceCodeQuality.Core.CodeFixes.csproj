@@ -18,6 +18,8 @@
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\DisplayWidth.cs" Link="Shared\Application\Formatting\DisplayWidth.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\InterpolationLayout.cs" Link="Shared\Application\Formatting\InterpolationLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\InvocationLayout.cs" Link="Shared\Application\Formatting\InvocationLayout.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\MethodBraceLayout.cs" Link="Shared\Application\Formatting\MethodBraceLayout.cs" />
+    <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\OuterInitializerLayout.cs" Link="Shared\Application\Formatting\OuterInitializerLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\SeparatedListLayout.cs" Link="Shared\Application\Formatting\SeparatedListLayout.cs" />
     <Compile Include="..\ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers\Application\Formatting\TernaryDisplay.cs" Link="Shared\Application\Formatting\TernaryDisplay.cs" />
   </ItemGroup>

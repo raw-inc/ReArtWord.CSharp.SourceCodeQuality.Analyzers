@@ -17,8 +17,7 @@ internal static class MvvmServiceCreationRuleAnalyzer
     /// <param name="objectCreation">ObjectCreation式です。</param>
     public static void AnalyzeObjectCreation(
         SyntaxNodeAnalysisContext context,
-        ObjectCreationExpressionSyntax objectCreation)
-    {
+        ObjectCreationExpressionSyntax objectCreation){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 objectCreation, context.SemanticModel,
@@ -47,8 +46,7 @@ internal static class MvvmServiceCreationRuleAnalyzer
     /// <param name="objectCreation">target-typed ObjectCreation式です。</param>
     public static void AnalyzeImplicitObjectCreation(
         SyntaxNodeAnalysisContext context,
-        ImplicitObjectCreationExpressionSyntax objectCreation)
-    {
+        ImplicitObjectCreationExpressionSyntax objectCreation){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 objectCreation, context.SemanticModel,
@@ -78,8 +76,7 @@ internal static class MvvmServiceCreationRuleAnalyzer
     private static ITypeSymbol? GetObjectCreationTypeSymbol(
         ObjectCreationExpressionSyntax objectCreation,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         TypeInfo typeInfo = semanticModel.GetTypeInfo(objectCreation.Type, cancellationToken);
         if (typeInfo.Type is not null)
         {

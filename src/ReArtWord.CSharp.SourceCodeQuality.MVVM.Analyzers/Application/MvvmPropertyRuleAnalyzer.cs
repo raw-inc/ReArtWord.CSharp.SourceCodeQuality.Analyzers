@@ -22,8 +22,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="fieldDeclaration">field宣言です。</param>
     public static void AnalyzeFieldDeclaration(
         SyntaxNodeAnalysisContext context,
-        FieldDeclarationSyntax fieldDeclaration)
-    {
+        FieldDeclarationSyntax fieldDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, fieldDeclaration)
             || !HasObservablePropertyAttribute(context, fieldDeclaration.AttributeLists))
         {
@@ -65,8 +64,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="propertyDeclaration">property宣言です。</param>
     public static void AnalyzePropertyDeclaration(
         SyntaxNodeAnalysisContext context,
-        PropertyDeclarationSyntax propertyDeclaration)
-    {
+        PropertyDeclarationSyntax propertyDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, propertyDeclaration))
         {
             return;
@@ -95,8 +93,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="fieldDeclaration">field宣言です。</param>
     private static void AnalyzeObservablePropertyFieldAccess(
         SyntaxNodeAnalysisContext context,
-        FieldDeclarationSyntax fieldDeclaration)
-    {
+        FieldDeclarationSyntax fieldDeclaration){
         foreach (VariableDeclaratorSyntax variable in fieldDeclaration.Declaration.Variables)
         {
             if (context.SemanticModel.GetDeclaredSymbol(variable, context.CancellationToken) is not IFieldSymbol fieldSymbol
@@ -118,8 +115,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="fieldDeclaration">field宣言です。</param>
     private static void AnalyzeObservablePropertyFieldModifiers(
         SyntaxNodeAnalysisContext context,
-        FieldDeclarationSyntax fieldDeclaration)
-    {
+        FieldDeclarationSyntax fieldDeclaration){
         foreach (SyntaxToken modifier in fieldDeclaration.Modifiers)
         {
             if (!modifier.IsKind(SyntaxKind.StaticKeyword)
@@ -141,8 +137,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="typeSyntax">型構文です。</param>
     private static void AnalyzeObservablePropertyCollection(
         SyntaxNodeAnalysisContext context,
-        TypeSyntax typeSyntax)
-    {
+        TypeSyntax typeSyntax){
         ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax, context.CancellationToken).Type;
         if (!MvvmViewModelSymbolHelper.IsObservablePropertyEnumerableType(typeSymbol, context.Compilation))
         {
@@ -161,8 +156,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <param name="propertyDeclaration">property宣言です。</param>
     private static void AnalyzePublicPropertyNotification(
         SyntaxNodeAnalysisContext context,
-        PropertyDeclarationSyntax propertyDeclaration)
-    {
+        PropertyDeclarationSyntax propertyDeclaration){
         if (MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 propertyDeclaration, context.SemanticModel,
                 context.CancellationToken) is null
@@ -189,8 +183,7 @@ internal static class MvvmPropertyRuleAnalyzer
     /// <returns>属性を持つ場合は <see langword="true" /> を返します。</returns>
     private static bool HasObservablePropertyAttribute(
         SyntaxNodeAnalysisContext context,
-        SyntaxList<AttributeListSyntax> attributeLists)
-    {
+        SyntaxList<AttributeListSyntax> attributeLists){
         return MvvmSyntaxHelper.HasMatchingAttribute(
             attributeLists, context.SemanticModel,
             MvvmSymbolHelper.IsObservablePropertyAttribute,
@@ -219,8 +212,7 @@ internal static class MvvmPropertyRuleAnalyzer
     private static bool HasSetterNotification(
         PropertyDeclarationSyntax propertyDeclaration,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         AccessorDeclarationSyntax? setter = propertyDeclaration.AccessorList?.Accessors.FirstOrDefault(static accessor =>
             accessor.IsKind(SyntaxKind.SetAccessorDeclaration)
             || accessor.IsKind(SyntaxKind.InitAccessorDeclaration));
@@ -254,8 +246,7 @@ internal static class MvvmPropertyRuleAnalyzer
     private static bool HasNotificationInvocation(
         AccessorDeclarationSyntax setter,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         IEnumerable<InvocationExpressionSyntax> invocations = setter.DescendantNodes()
             .OfType<InvocationExpressionSyntax>();
         foreach (InvocationExpressionSyntax invocation in invocations)
