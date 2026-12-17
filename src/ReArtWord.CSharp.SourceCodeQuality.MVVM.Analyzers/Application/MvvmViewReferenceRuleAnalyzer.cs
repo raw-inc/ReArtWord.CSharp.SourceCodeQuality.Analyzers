@@ -27,9 +27,7 @@ internal static class MvvmViewReferenceRuleAnalyzer
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, typeName)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                typeName,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                typeName, context.SemanticModel, context.CancellationToken) is null
             || context.SemanticModel.GetSymbolInfo(typeName, context.CancellationToken).Symbol is not INamedTypeSymbol typeSymbol
             || IsApplicationType(typeSymbol)
             || !IsForbiddenViewType(typeSymbol, context.Compilation))
@@ -54,9 +52,7 @@ internal static class MvvmViewReferenceRuleAnalyzer
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, memberAccess)
             || !memberAccess.Name.Identifier.ValueText.Equals(CurrentPropertyName, StringComparison.Ordinal)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                memberAccess,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                memberAccess, context.SemanticModel, context.CancellationToken) is null
             || GetReferencedType(context, memberAccess.Expression) is not INamedTypeSymbol typeSymbol
             || !IsApplicationType(typeSymbol))
         {

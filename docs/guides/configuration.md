@@ -82,6 +82,7 @@ dotnet_diagnostic.RAW120B.severity = error
     <RAW174MaxEstimatedStructSize>16</RAW174MaxEstimatedStructSize>
     <RAW455TernaryConditionCountThreshold>5</RAW455TernaryConditionCountThreshold>
     <RAW456FullWidthCharacterWidth>2</RAW456FullWidthCharacterWidth>
+    <RAW468InvocationWrapThreshold>64</RAW468InvocationWrapThreshold>
     <RAW301AllowedNoWarnIds>CS1591;CA1707</RAW301AllowedNoWarnIds>
   </PropertyGroup>
   <ItemGroup>
@@ -97,13 +98,14 @@ dotnet_diagnostic.RAW120B.severity = error
 | `RAW130MaxPartialClassDeclarationCount` | `4` | 同じ型の手書きpartial class宣言数の上限 |
 | `RAW174MaxEstimatedStructSize` | `16` | 値型への変更を提案する場合の推定サイズの上限（バイト単位の正の整数） |
 | `RAW455TernaryConditionCountThreshold` | `5` | 三項演算子の条件数がこの値以上になると診断 |
-| `RAW456FullWidthCharacterWidth` | `2` | 全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
+| `RAW456FullWidthCharacterWidth` | `2` | RAW456・RAW468で全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
+| `RAW468InvocationWrapThreshold` | `64` | [メソッド呼び出しの折り返し](../rules/core.md#raw468-メソッド呼び出しの折り返し)を省ける幅。半角文字の桁数で指定 |
 | `RAW301AllowedNoWarnIds` | `CS1591;CA1707` | `NoWarn` に指定できる診断ID。セミコロン区切り |
 
 独自設定は、`AdditionalFiles` に登録した `.props` と `.csproj` のプロパティ要素から読み取ります。
 設定ファイルにはDTDを含まない正しいXMLを使用してください。
 共通の `.props` とプロジェクト別の `.csproj` の両方に有効な数値がある場合は、`.csproj` の値を優先します。
-`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。行数・宣言数・条件数には正の整数を指定してください。
+`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。行数・宣言数・条件数と `RAW468InvocationWrapThreshold` には正の整数を指定してください。
 
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
@@ -113,7 +115,7 @@ MSBuildの条件式やプロパティ参照は評価せず、ファイルに書�
 参照型は参照先の大きさを含めず、x86・ARMでは4バイト、x64・ARM64・Any CPUでは8バイトとして計算します。
 上限と同じ大きさの型も候補です。大きさを見積もれない場合は提案しません。
 
-## 三項演算子の整列に使う文字幅
+## 三項演算子の整列と引数の折り返しに使う文字幅
 
 全角1文字を半角1.5文字分として扱う場合は、`PropertyGroup` に次の設定を追加してください。小数点には `.` を使います。
 
@@ -122,6 +124,7 @@ MSBuildの条件式やプロパティ参照は評価せず、ファイルに書�
 ```
 
 `RAW456` は行頭から各記号の直前までの幅を合計し、最後に1回だけ端数を切り上げます。
+`RAW468` も、1行にまとめたときの幅を合計してから端数を切り上げます。
 設定値が `1.5` なら全角1文字は2桁、2文字は3桁、3文字は5桁です。
 Unicode 17.0の東アジアの文字幅がWideまたはFullwidthの文字に設定値を適用し、それ以外は1文字1桁として数えます。
 

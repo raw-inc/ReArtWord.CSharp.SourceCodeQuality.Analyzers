@@ -164,8 +164,7 @@ internal static class MvvmPropertyRuleAnalyzer
         PropertyDeclarationSyntax propertyDeclaration)
     {
         if (MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                propertyDeclaration,
-                context.SemanticModel,
+                propertyDeclaration, context.SemanticModel,
                 context.CancellationToken) is null
             || context.SemanticModel.GetDeclaredSymbol(propertyDeclaration, context.CancellationToken) is not IPropertySymbol propertySymbol
             || propertySymbol.DeclaredAccessibility != Accessibility.Public
@@ -193,8 +192,7 @@ internal static class MvvmPropertyRuleAnalyzer
         SyntaxList<AttributeListSyntax> attributeLists)
     {
         return MvvmSyntaxHelper.HasMatchingAttribute(
-            attributeLists,
-            context.SemanticModel,
+            attributeLists, context.SemanticModel,
             MvvmSymbolHelper.IsObservablePropertyAttribute,
             context.CancellationToken);
     }

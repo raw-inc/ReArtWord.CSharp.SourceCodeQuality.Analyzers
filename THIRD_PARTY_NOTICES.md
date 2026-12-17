@@ -384,7 +384,7 @@
 
 ## 文字幅の判定に使うデータ
 
-CoreのRAW456では、[Unicode Character Database 17.0.0 の EastAsianWidth.txt](https://www.unicode.org/Public/17.0.0/ucd/EastAsianWidth.txt) から
+CoreのRAW456とRAW468では、[Unicode Character Database 17.0.0 の EastAsianWidth.txt](https://www.unicode.org/Public/17.0.0/ucd/EastAsianWidth.txt) から
 WideとFullwidthの範囲を抽出し、隣接する区間をまとめて使用しています。
 
 ```text

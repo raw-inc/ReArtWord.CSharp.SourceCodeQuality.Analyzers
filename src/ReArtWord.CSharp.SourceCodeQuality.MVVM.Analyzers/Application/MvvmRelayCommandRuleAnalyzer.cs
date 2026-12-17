@@ -29,8 +29,7 @@ internal static class MvvmRelayCommandRuleAnalyzer
         }
 
         ImmutableArray<AttributeSyntax> relayCommandAttributes = MvvmSyntaxHelper.GetMatchingAttributes(
-            methodDeclaration.AttributeLists,
-            context.SemanticModel,
+            methodDeclaration.AttributeLists, context.SemanticModel,
             MvvmSymbolHelper.IsRelayCommandAttribute,
             context.CancellationToken).ToImmutableArray();
         if (relayCommandAttributes.IsEmpty)
@@ -38,9 +37,7 @@ internal static class MvvmRelayCommandRuleAnalyzer
             return;
         }
 
-        IMethodSymbol? methodSymbol = context.SemanticModel.GetDeclaredSymbol(
-            methodDeclaration,
-            context.CancellationToken);
+        IMethodSymbol? methodSymbol = context.SemanticModel.GetDeclaredSymbol(methodDeclaration, context.CancellationToken);
         AnalyzeMethodName(context, methodDeclaration);
         AnalyzeMethodAccessibility(context, methodDeclaration, methodSymbol);
         AnalyzeReturnType(context, methodDeclaration, methodSymbol);

@@ -31,9 +31,7 @@ internal static class MvvmNotificationRuleAnalyzer
             return;
         }
 
-        IMethodSymbol? methodSymbol = context.SemanticModel.GetSymbolInfo(
-            invocation,
-            context.CancellationToken).Symbol as IMethodSymbol;
+        IMethodSymbol? methodSymbol = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol as IMethodSymbol;
         Location nameLocation = MvvmSyntaxHelper.GetInvocationNameLocation(invocation);
         if (methodSymbol is not null && MvvmSymbolHelper.IsToolkitSetProperty(methodSymbol))
         {
@@ -87,9 +85,7 @@ internal static class MvvmNotificationRuleAnalyzer
             || !assignment.IsKind(SyntaxKind.AddAssignmentExpression)
             && !assignment.IsKind(SyntaxKind.SubtractAssignmentExpression)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                assignment,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                assignment, context.SemanticModel, context.CancellationToken) is null
             || !IsNotifyEventExpression(context, assignment.Left))
         {
             return;
@@ -115,9 +111,7 @@ internal static class MvvmNotificationRuleAnalyzer
     {
         if (!IsOnPropertyChangedInvocation(invocation, methodSymbol)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                invocation,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                invocation, context.SemanticModel, context.CancellationToken) is null
             || GetNameofPropertySymbol(invocation, context.SemanticModel, context.CancellationToken) is not IPropertySymbol propertySymbol
             || propertySymbol.DeclaredAccessibility != Accessibility.Public)
         {

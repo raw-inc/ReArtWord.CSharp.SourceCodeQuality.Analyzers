@@ -22,8 +22,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, methodDeclaration)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                methodDeclaration,
-                context.SemanticModel,
+                methodDeclaration, context.SemanticModel,
                 context.CancellationToken) is null)
         {
             return;

@@ -21,16 +21,14 @@ internal static class MvvmServiceCreationRuleAnalyzer
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                objectCreation,
-                context.SemanticModel,
+                objectCreation, context.SemanticModel,
                 context.CancellationToken) is null)
         {
             return;
         }
 
         ITypeSymbol? typeSymbol = GetObjectCreationTypeSymbol(
-            objectCreation,
-            context.SemanticModel,
+            objectCreation, context.SemanticModel,
             context.CancellationToken);
         if (!MvvmViewModelSymbolHelper.IsServiceCreationType(typeSymbol))
         {
@@ -53,16 +51,13 @@ internal static class MvvmServiceCreationRuleAnalyzer
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                objectCreation,
-                context.SemanticModel,
+                objectCreation, context.SemanticModel,
                 context.CancellationToken) is null)
         {
             return;
         }
 
-        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            objectCreation,
-            context.CancellationToken).Type;
+        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(objectCreation, context.CancellationToken).Type;
         if (!MvvmViewModelSymbolHelper.IsServiceCreationType(typeSymbol))
         {
             return;
