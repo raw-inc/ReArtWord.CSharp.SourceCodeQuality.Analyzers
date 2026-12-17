@@ -145,7 +145,8 @@ public sealed class AsyncContractAnalyzer : DiagnosticAnalyzer
 
         if (methodDeclaration.Modifiers.Any(static modifier =>
                 modifier.IsKind(SyntaxKind.OverrideKeyword) || modifier.IsKind(SyntaxKind.ExternKeyword))
-            || methodDeclaration.ExplicitInterfaceSpecifier is not null)
+            || methodDeclaration.ExplicitInterfaceSpecifier is not null
+            || MethodContract.IsEntryPoint(methodSymbol, context.SemanticModel.Compilation, context.CancellationToken))
         {
             return;
         }

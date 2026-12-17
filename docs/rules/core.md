@@ -22,7 +22,7 @@ XMLコメント内の要素や診断IDは対象外です。XMLが不正なファ
 
 | 適用方法 | 診断ID |
 | --- | --- |
-| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463 |
+| 個別修正・一括修正 | RAW401、RAW402、RAW430、RAW431、RAW441、RAW442、RAW451、RAW452、RAW454、RAW456、RAW457、RAW458、RAW459、RAW463、RAW467 |
 | 個別修正のみ | RAW120A、RAW120B、RAW340、RAW420、RAW421、RAW460、RAW612 |
 
 呼び出し先が `CallerArgumentExpression` で引数の式を文字列として受け取る場合、その文字列が変わる修正は提示しません。
@@ -66,6 +66,7 @@ staticフィールドや `[NonSerialized]` の付いたフィールド、通常�
 | RAW150 | Error | テストを除く | トップレベルのclass／struct宣言を1ファイルに1つまでに制限。recordは別規則で扱う |
 | RAW151 | Error | テストを除く | recordだけを宣言するファイルでは、トップレベルのrecordを1つまでに制限 |
 | RAW152 | Error | テストを除く | class／structと同じファイルに宣言したrecordの、別ファイルからの参照を検出 |
+| RAW153 | Error | テストを除く | 実行可能なC#プロジェクトで最上位レベルのステートメントを禁止し、明示的な `Main` メソッドを要求 |
 | RAW160 | Warning | テストを除く | public asyncメソッドがEnumerable系の型を返す場合に、`IAsyncEnumerable` の利用を提案。.NET 6以降が対象 |
 | RAW170 | Warning | テストを除く | コレクションのフィールドにはreadonly、プロパティにはget-onlyを提案。C# 9以降で `System.Runtime.CompilerServices.IsExternalInit` を参照できる場合はinit-onlyも提案 |
 | RAW171 | Warning | テストを除く | 別名を含む `DateTime` の型名を検出し、用途に合う日時型を提案。.NET 8以降が対象 |
@@ -80,6 +81,10 @@ RAW120A・RAW120B・RAW612 の名前変更では、別のファイルにある�
 
 `RAW120A` と `RAW120B` は選択式です。[privateフィールドの命名方式](../guides/configuration.md#privateフィールドの命名方式を選ぶ)を参照してください。
 クラスの行数とpartial宣言数は[独自設定](../guides/configuration.md#行数などの上限を変更する)で変更できます。
+
+`RAW153` は、ファイル名にかかわらず、最初の最上位レベルの文の先頭に1件だけ報告します。
+`global using` や型宣言、スクリプトは対象外です。既存の型に `Main` を追加するだけでは、ファイル直下の文は残ります。
+[起動処理を Main に移す](../guides/installation.md#起動処理を-main-に移す)際は、引数、非同期処理、終了コードに合う宣言を選んでください。
 
 `RAW172` は、`LibraryImportAttribute` を参照できるプロジェクトで検査します。
 変更する場合は、partial宣言、unsafeの許可、文字列マーシャリング、呼出し規約などの互換性を確認してください。自動修正は提供していません。
@@ -231,6 +236,7 @@ foreach (int number in numbers)
 | RAW464 | Warning | テストも含む | 論理パターンで条件をまとめる括弧が2段を超えたら、条件を3層以内に整理するよう提案 |
 | RAW465 | Error | テストも含む | 同じ変数を異なる定数と比較する排他的な `if` 文が3つ以上続く場合に、`switch` への変更を要求 |
 | RAW466 | Warning | テストも含む | ガード節を除く独立した `if` 文が3つ以上続く場合に、条件の整理や処理の共通化を提案 |
+| RAW467 | Error | テストも含む | 最後の引数が複数行の初期化子やラムダ本体で終わり、同じ行に `)` が続く場合、外側のオブジェクト初期化子の `{` を `)` の直後に置く |
 
 同じ `var` に RAW420 と RAW421 の両方が出ても、明示型に変更する操作は1件です。
 修正候補は、変数の型、型変換、呼び出し先が変わらないと確認できる場合に限り、宣言ごとに提示します。匿名型を含む場合は修正しません。
@@ -394,6 +400,31 @@ if (!user.IsActive)
 `throw`、`yield break`、外側のループの `continue` や `break` などで必ず後続の判定を抜ける場合も同様です。
 一部の経路でしか終了しない場合や、`await` や `yield return` の後に次の判定に進める場合は数えます。
 
+`RAW467` は、`new(...)` と `new T(...)` の最後の引数が、複数行の初期化子やブロック形式のラムダで終わる場合に適用します。
+最後の引数を閉じる `}` と同じ行に `)` が続くときだけ、`)` と外側の `{` の間のスペース・タブ・改行・字下げをまとめて削除し、`}){` に揃えます。
+内側の初期化子の前や、ラムダの `=>` の後にある改行は残します。
+
+```csharp
+Layer layer = new(new Brush
+{
+    Color = "blue"
+}){
+    Opacity = 80
+};
+```
+
+引数を折り返しただけの場合、内側の初期化子やラムダ本体が1行の場合、式形式のラムダは対象外です。
+括弧の間にコメントや指示行、無効コードがある場合も連結しません。
+`RAW467` が検査する区間では、`RAW431`・`RAW454`・`RAW457` は空白を重複して報告しません。`RAW452` は初期化子には適用しません。
+
+標準の空白整形を併用する場合は、最後に `RAW467` を適用してください。
+`csharp_new_line_before_open_brace = all` の設定で再び `dotnet format whitespace` を実行すると、外側の `{` は次の行に戻ります。
+
+```powershell
+dotnet format whitespace MyProject.csproj --no-restore
+dotnet format analyzers MyProject.csproj --no-restore --diagnostics RAW467 --severity error
+```
+
 ## 非同期処理・命名
 
 `RAW601`・`RAW610`・`RAW611` は、解析対象の環境にかかわらず、名前を変更できないoverrideとインターフェースの実装を除外します。
@@ -413,6 +444,9 @@ if (!user.IsActive)
 | RAW615 | Warning | テストを除く | enum名に `E` 接頭辞を提案 |
 | RAW616 | Error | テストを除く | interface名に `I` 接頭辞を要求 |
 | RAW617 | Error | テストを除く | class／struct／interface／record／enum名をPascalCaseに限定 |
+
+エントリーポイントに選ばれた `Main` は、引数や名前を変更すると起動できなくなるため、RAW510・RAW601・RAW610・RAW611 の対象外です。
+ライブラリ内の `Main` や起動クラスに選ばれなかった型の `Main` は通常どおり検査します。
 
 `RAW510` は、インターフェースの暗黙実装では引数の追加や並べ替えを求めません。
 末尾に `CancellationToken` がある場合は、実装契約を変えずに指定できる既定値を検査します。
