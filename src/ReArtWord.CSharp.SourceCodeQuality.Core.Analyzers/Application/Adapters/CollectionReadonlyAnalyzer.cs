@@ -41,6 +41,7 @@ public sealed class CollectionReadonlyAnalyzer : DiagnosticAnalyzer
                 node => AnalyzeFieldDeclaration(node, serialization),
                 SyntaxKind.FieldDeclaration);
         });
+
         context.RegisterSyntaxNodeAction(AnalyzePropertyDeclaration, SyntaxKind.PropertyDeclaration);
     }
 

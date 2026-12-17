@@ -22,18 +22,14 @@ internal static class MvvmNotificationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="invocation">呼び出し式です。</param>
-    public static void AnalyzeInvocation(
-        SyntaxNodeAnalysisContext context,
-        InvocationExpressionSyntax invocation)
+    public static void AnalyzeInvocation(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, invocation))
         {
             return;
         }
 
-        IMethodSymbol? methodSymbol = context.SemanticModel.GetSymbolInfo(
-            invocation,
-            context.CancellationToken).Symbol as IMethodSymbol;
+        IMethodSymbol? methodSymbol = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol as IMethodSymbol;
         Location nameLocation = MvvmSyntaxHelper.GetInvocationNameLocation(invocation);
         if (methodSymbol is not null && MvvmSymbolHelper.IsToolkitSetProperty(methodSymbol))
         {
@@ -56,9 +52,7 @@ internal static class MvvmNotificationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="conditionalAccess">条件付きアクセス式です。</param>
-    public static void AnalyzeConditionalAccess(
-        SyntaxNodeAnalysisContext context,
-        ConditionalAccessExpressionSyntax conditionalAccess)
+    public static void AnalyzeConditionalAccess(SyntaxNodeAnalysisContext context, ConditionalAccessExpressionSyntax conditionalAccess)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, conditionalAccess)
             || conditionalAccess.WhenNotNull is not InvocationExpressionSyntax invocation
@@ -79,17 +73,13 @@ internal static class MvvmNotificationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="assignment">代入式です。</param>
-    public static void AnalyzeAssignment(
-        SyntaxNodeAnalysisContext context,
-        AssignmentExpressionSyntax assignment)
+    public static void AnalyzeAssignment(SyntaxNodeAnalysisContext context, AssignmentExpressionSyntax assignment)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, assignment)
             || !assignment.IsKind(SyntaxKind.AddAssignmentExpression)
             && !assignment.IsKind(SyntaxKind.SubtractAssignmentExpression)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                assignment,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                assignment, context.SemanticModel, context.CancellationToken) is null
             || !IsNotifyEventExpression(context, assignment.Left))
         {
             return;
@@ -108,16 +98,10 @@ internal static class MvvmNotificationRuleAnalyzer
     /// <param name="methodSymbol">メソッドシンボルです。</param>
     /// <param name="nameLocation">呼び出し名位置です。</param>
     private static void AnalyzeNotifyPropertyChangedDependency(
-        SyntaxNodeAnalysisContext context,
-        InvocationExpressionSyntax invocation,
-        IMethodSymbol? methodSymbol,
-        Location nameLocation)
-    {
+        SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, IMethodSymbol? methodSymbol, Location nameLocation){
         if (!IsOnPropertyChangedInvocation(invocation, methodSymbol)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                invocation,
-                context.SemanticModel,
-                context.CancellationToken) is null
+                invocation, context.SemanticModel, context.CancellationToken) is null
             || GetNameofPropertySymbol(invocation, context.SemanticModel, context.CancellationToken) is not IPropertySymbol propertySymbol
             || propertySymbol.DeclaredAccessibility != Accessibility.Public)
         {
@@ -134,9 +118,7 @@ internal static class MvvmNotificationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="invocation">呼び出し式です。</param>
-    private static void AnalyzeManualNotifyEventInvocation(
-        SyntaxNodeAnalysisContext context,
-        InvocationExpressionSyntax invocation)
+    private static void AnalyzeManualNotifyEventInvocation(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)
     {
         if (invocation.Parent is ConditionalAccessExpressionSyntax)
         {
@@ -160,9 +142,7 @@ internal static class MvvmNotificationRuleAnalyzer
     /// <param name="invocation">呼び出し式です。</param>
     /// <param name="methodSymbol">メソッドシンボルです。</param>
     /// <returns>OnPropertyChanged呼び出しの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsOnPropertyChangedInvocation(
-        InvocationExpressionSyntax invocation,
-        IMethodSymbol? methodSymbol)
+    private static bool IsOnPropertyChangedInvocation(InvocationExpressionSyntax invocation, IMethodSymbol? methodSymbol)
     {
         if (methodSymbol is not null && methodSymbol.Name.Equals(OnPropertyChangedMethodName, StringComparison.Ordinal))
         {
@@ -184,10 +164,7 @@ internal static class MvvmNotificationRuleAnalyzer
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>propertyシンボルです。</returns>
-    private static IPropertySymbol? GetNameofPropertySymbol(
-        InvocationExpressionSyntax invocation,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
+    private static IPropertySymbol? GetNameofPropertySymbol(InvocationExpressionSyntax invocation, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         if (invocation.ArgumentList.Arguments.Count != 1
             || invocation.ArgumentList.Arguments[0].Expression is not InvocationExpressionSyntax nameofInvocation
@@ -224,9 +201,7 @@ internal static class MvvmNotificationRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="expression">対象式です。</param>
     /// <returns>通知イベントの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsNotifyEventExpression(
-        SyntaxNodeAnalysisContext context,
-        ExpressionSyntax expression)
+    private static bool IsNotifyEventExpression(SyntaxNodeAnalysisContext context, ExpressionSyntax expression)
     {
         ISymbol? symbol = context.SemanticModel.GetSymbolInfo(expression, context.CancellationToken).Symbol;
         if (MvvmViewModelSymbolHelper.IsNotifyEventSymbol(symbol))

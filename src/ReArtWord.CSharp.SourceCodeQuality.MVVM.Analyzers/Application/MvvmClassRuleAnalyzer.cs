@@ -15,18 +15,14 @@ internal static class MvvmClassRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
-    public static void AnalyzeClassDeclaration(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration)
+    public static void AnalyzeClassDeclaration(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, classDeclaration))
         {
             return;
         }
 
-        INamedTypeSymbol? typeSymbol = context.SemanticModel.GetDeclaredSymbol(
-            classDeclaration,
-            context.CancellationToken) as INamedTypeSymbol;
+        INamedTypeSymbol? typeSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclaration, context.CancellationToken) as INamedTypeSymbol;
         if (typeSymbol is null || MvvmViewModelSymbolHelper.IsToolkitOwnedType(typeSymbol))
         {
             return;
@@ -43,10 +39,7 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
     /// <param name="typeSymbol">クラスの型シンボルです。</param>
-    private static void AnalyzeViewModelNaming(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol)
+    private static void AnalyzeViewModelNaming(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol typeSymbol)
     {
         bool hasViewModelSuffix = MvvmViewModelSymbolHelper.HasViewModelSuffix(typeSymbol);
         bool hasObservableBase = MvvmViewModelSymbolHelper.HasToolkitObservableBase(typeSymbol);
@@ -71,9 +64,7 @@ internal static class MvvmClassRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
-    private static void AnalyzeDirectNotifyImplementation(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration)
+    private static void AnalyzeDirectNotifyImplementation(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration)
     {
         if (classDeclaration.BaseList is null)
         {
@@ -82,9 +73,7 @@ internal static class MvvmClassRuleAnalyzer
 
         foreach (BaseTypeSyntax baseType in classDeclaration.BaseList.Types)
         {
-            ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-                baseType.Type,
-                context.CancellationToken).Type;
+            ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(baseType.Type, context.CancellationToken).Type;
             if (!MvvmViewModelSymbolHelper.IsNotifyPropertyChangedInterface(typeSymbol))
             {
                 continue;
@@ -102,10 +91,7 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
     /// <param name="typeSymbol">クラスの型シンボルです。</param>
-    private static void AnalyzeSealedOrAbstract(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol)
+    private static void AnalyzeSealedOrAbstract(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol typeSymbol)
     {
         if (!MvvmViewModelSymbolHelper.IsViewModel(typeSymbol)
             || typeSymbol.IsSealed

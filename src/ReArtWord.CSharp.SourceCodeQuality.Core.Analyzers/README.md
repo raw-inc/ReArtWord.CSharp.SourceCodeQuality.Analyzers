@@ -11,16 +11,16 @@ XMLコメントの検査には、`.csproj` または `Directory.Build.props` の
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers"
-                  Version="1.3.1"
+                  Version="1.4.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 <AdditionalFiles Include="$(MSBuildProjectFullPath)" />
 ```
 
 ソース参照・DLL参照を含む手順は[導入する](https://github.com/raw-inc/ReArtWord.CSharp.SourceCodeQuality.Analyzers/blob/main/docs/guides/installation.md)を参照してください。
-v1.3.1は.NET SDK 10.0.400で検証しています。
+v1.4.0は.NET SDK 10.0.400で検証しています。
 
-対応するIDEでは、空白や波括弧の整形、型の明示、名前の変更など、21規則で修正候補を選べます。通常のビルドでソースコードは変わりません。
+対応するIDEでは、空白や波括弧の整形、引数や仮引数の折り返し、型の明示、名前の変更などの修正候補を選べます。通常のビルドでソースコードは変わりません。
 
 ## ルールと設定
 

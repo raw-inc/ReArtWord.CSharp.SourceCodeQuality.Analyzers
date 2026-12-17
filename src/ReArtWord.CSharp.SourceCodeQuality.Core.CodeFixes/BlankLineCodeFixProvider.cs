@@ -9,13 +9,13 @@ using Microsoft.CodeAnalysis.Text;
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.CodeFixes;
 
 /// <summary>
-/// コメント・メンバー・属性・実行ブロックの空行を境界ごとに整えます。
+/// コメント・メンバー・属性・実行ブロック・文の空行を境界ごとに整えます。
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(BlankLineCodeFixProvider)), Shared]
 public sealed class BlankLineCodeFixProvider : CodeFixProvider
 {
     /// <inheritdoc />
-    public override ImmutableArray<string> FixableDiagnosticIds => ["RAW401", "RAW402", "RAW430", "RAW431"];
+    public override ImmutableArray<string> FixableDiagnosticIds => ["RAW401", "RAW402", "RAW430", "RAW431", "RAW432"];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider() => FixAllProvider.Create(
@@ -63,7 +63,13 @@ public sealed class BlankLineCodeFixProvider : CodeFixProvider
             TextLine line = text.Lines.GetLineFromPosition(position);
             if (position != line.Start)
             {
-                if (diagnostic.Id == "RAW430" && SplitMembers(root, text, position) is { } split)
+                TextChange? change = diagnostic.Id switch
+                {
+                    "RAW430" => SplitMembers(root, text, position),
+                    "RAW432" => SplitStatements(root, text, position),
+                    _ => null,
+                };
+                if (change is { } split)
                 {
                     changes[split.Span] = split;
                 }
@@ -166,6 +172,41 @@ public sealed class BlankLineCodeFixProvider : CodeFixProvider
     /// 空白だけの行か判定します。
     /// </summary>
     private static bool IsBlank(TextLine line) => string.IsNullOrWhiteSpace(line.ToString());
+
+    /// <summary>
+    /// 同じ行に続く文の直前だけを改行し、行末のブロックコメントは元の位置に残します。
+    /// </summary>
+    private static TextChange? SplitStatements(SyntaxNode root, SourceText text, int position)
+    {
+        SyntaxToken token = root.FindToken(position);
+        SyntaxToken previous = token.GetPreviousToken();
+        if (token.SpanStart != position || !previous.IsKind(SyntaxKind.SemicolonToken)
+            || previous.Parent is not StatementSyntax statement)
+        {
+            return null;
+        }
+
+        int start = position;
+        while (start > previous.Span.End && text[start - 1] is ' ' or '\t')
+        {
+            start--;
+        }
+
+        // 直前の文も同じ行から切り離す場合は、一連の文の先頭に字下げを合わせます。
+        TextLine first = text.Lines.GetLineFromPosition(statement.SpanStart);
+        SyntaxToken prior = statement.GetFirstToken().GetPreviousToken();
+        while (prior.IsKind(SyntaxKind.SemicolonToken) && first.Span.Contains(prior.Span)
+            && prior.Parent is StatementSyntax earlier && earlier.SpanStart < first.Start)
+        {
+            first = text.Lines.GetLineFromPosition(earlier.SpanStart);
+            prior = earlier.GetFirstToken().GetPreviousToken();
+        }
+
+        string content = first.ToString();
+        string indent = content.Substring(0, content.Length - content.TrimStart().Length);
+        string newline = text.ToString(TextSpan.FromBounds(first.End, first.EndIncludingLineBreak));
+        return new TextChange(TextSpan.FromBounds(start, position), newline + newline + indent);
+    }
 
     /// <summary>
     /// 同じ行に並ぶ宣言は、直前のメンバーとの間に空白しかない場合だけ分割します。

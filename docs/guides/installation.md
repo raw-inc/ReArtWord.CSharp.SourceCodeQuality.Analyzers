@@ -11,12 +11,12 @@ Coreを基本として、CommunityToolkit.Mvvm を使うプロジェクトには
 | `ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers` | CommunityToolkit.Mvvm を使う ViewModel があるプロジェクト |
 | `ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers` | BlazorなどのRazorコンポーネントがあるプロジェクト |
 
-v1.3.1 は .NET SDK 10.0.400 で検証しています。アナライザーの参照先は Roslyn 4.13.0、アセンブリの対象は `netstandard2.0` です。
+v1.4.0 は .NET SDK 10.0.400 で検証しています。アナライザーの参照先は Roslyn 4.13.0、アセンブリの対象は `netstandard2.0` です。
 検査対象アプリケーションの対象フレームワークとは別の条件です。特定の.NETバージョンでのみ有効になる規則は、各ルール一覧に記載しています。
 
 ## NuGetパッケージを参照する
 
-以下はv1.3.1を参照する設定例です。NuGetフィードは、パッケージの配布元に合わせて指定してください。
+以下はv1.4.0を参照する設定例です。NuGetフィードは、パッケージの配布元に合わせて指定してください。
 ソースからパッケージを作る場合は、[配布パッケージを生成する](../development/releases.md#配布パッケージを生成する)を参照してください。
 
 ### Coreを追加する
@@ -29,7 +29,7 @@ v1.3.1 は .NET SDK 10.0.400 で検証しています。アナライザーの参
 </PropertyGroup>
 <ItemGroup>
   <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers"
-                    Version="1.3.1"
+                    Version="1.4.0"
                     PrivateAssets="all"
                     IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   <AdditionalFiles Include="$(MSBuildProjectFullPath)" />
@@ -47,7 +47,7 @@ Coreに加え、次の参照を追加してください。
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers"
-                  Version="1.3.1"
+                  Version="1.4.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
@@ -58,7 +58,7 @@ Coreに加え、次の参照を追加してください。Razorの検査にCommu
 
 ```xml
 <PackageReference Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers"
-                  Version="1.3.1"
+                  Version="1.4.0"
                   PrivateAssets="all"
                   IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 ```
@@ -68,10 +68,40 @@ Coreに加え、次の参照を追加してください。Razorの検査にCommu
 `Directory.Packages.props` に使用するパッケージのバージョンを指定し、`.csproj` 側の `PackageReference` から `Version` を外してください。
 
 ```xml
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers" Version="1.3.1" />
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers" Version="1.3.1" />
-<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers" Version="1.3.1" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers" Version="1.4.0" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.MVVM.Analyzers" Version="1.4.0" />
+<PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers" Version="1.4.0" />
 ```
+
+## 起動処理を Main に移す
+
+RAW153 は、IDE のコードスタイル検査が無効でも、ビルド時に最上位レベルのステートメントを検出します。
+起動処理を型の中の `static Main` に移してください。型名やファイル名は問いません。
+例えば、`args` を使い、非同期で処理して終了コードを返す場合は、次の形にします。
+
+```csharp
+using System.Threading.Tasks;
+
+/// <summary>アプリケーションを起動します。</summary>
+internal static class Launcher
+{
+    /// <summary>起動引数を確認します。</summary>
+    /// <param name="args">起動引数です。</param>
+    /// <returns>引数の個数を返します。</returns>
+    public static async Task<int> Main(string[] args)
+    {
+        await Task.Yield();
+        return args.Length;
+    }
+}
+```
+
+引数が不要なら `string[] args` は省略できます。終了コードを返さない場合は同期処理に `void`、非同期処理に `Task` を使います。
+同期処理で終了コードを返す場合は `int` を使います。
+
+IDE0210 による最上位レベルのステートメントへの変換を避けるには、`.editorconfig` の `[*.cs]` に
+`csharp_style_prefer_top_level_statements = false` を指定してください。
+IDE0211 と診断が重複する場合は、RAW153 を使うプロジェクトで `dotnet_diagnostic.IDE0211.severity = none` と指定できます。
 
 ## ソースを直接参照する
 

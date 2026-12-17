@@ -97,7 +97,7 @@ internal static class AnalyzerConfigurationReader
     }
 
     /// <summary>
-    /// RAW456で全角1文字に割り当てる表示幅を取得します。
+    /// RAW456・RAW468・RAW469で全角1文字に割り当てる表示幅を取得します。
     /// </summary>
     /// <param name="options">コンパイルのアナライザーオプションです。</param>
     /// <param name="cancellationToken">キャンセルトークンです。</param>

@@ -6,20 +6,27 @@ using Microsoft.CodeAnalysis.Text;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Filtering;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Application.Formatting;
 using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Contracts.Diagnostics;
+using ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Domain.Formatting;
 
 namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers;
 
 /// <summary>
-/// ブロック開き波括弧の配置ルールを検証するAnalyzerです。
+/// ブロックの開き波括弧の位置を検査します。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>
+    /// 連結の修正では波括弧ではなく、その直前の空白を診断位置にします。
+    /// </summary>
+    private static readonly ImmutableDictionary<string, string?> JoinProperties =
+        ImmutableDictionary<string, string?>.Empty.Add(MethodBraceLayout.JoinProperty, null);
+
+    /// <summary>
     /// サポートする診断定義を取得します。
     /// </summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(DiagnosticCatalog.BlockOpenBraceNewLineRule);
+        ImmutableArray.Create(DiagnosticCatalog.BlockOpenBracePlacementRule);
 
     /// <summary>
     /// Analyzer初期化処理です。
@@ -34,25 +41,30 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(
-            AnalyzeOpenBracePlacement,
-            SyntaxKind.Block,
-            SyntaxKind.SwitchStatement,
-            SyntaxKind.ClassDeclaration,
-            SyntaxKind.StructDeclaration,
-            SyntaxKind.InterfaceDeclaration,
-            SyntaxKind.EnumDeclaration,
-            SyntaxKind.RecordDeclaration,
-            SyntaxKind.RecordStructDeclaration,
-            SyntaxKind.NamespaceDeclaration,
-            SyntaxKind.AccessorList);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            DeclarationLayout layout = new(start.Options, start.CancellationToken);
+            start.RegisterSyntaxNodeAction(
+                node => AnalyzeOpenBracePlacement(node, layout),
+                SyntaxKind.Block,
+                SyntaxKind.SwitchStatement,
+                SyntaxKind.ClassDeclaration,
+                SyntaxKind.StructDeclaration,
+                SyntaxKind.InterfaceDeclaration,
+                SyntaxKind.EnumDeclaration,
+                SyntaxKind.RecordDeclaration,
+                SyntaxKind.RecordStructDeclaration,
+                SyntaxKind.NamespaceDeclaration,
+                SyntaxKind.AccessorList);
+        });
     }
 
     /// <summary>
     /// 開き波括弧の配置を解析します。
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
-    private static void AnalyzeOpenBracePlacement(SyntaxNodeAnalysisContext context)
+    /// <param name="layout">仮引数の折り返しを判定する設定です。</param>
+    private static void AnalyzeOpenBracePlacement(SyntaxNodeAnalysisContext context, DeclarationLayout layout)
     {
         SyntaxToken openBraceToken = GetOpenBraceToken(context.Node);
         if (!openBraceToken.IsKind(SyntaxKind.OpenBraceToken) || openBraceToken.IsMissing)
@@ -71,16 +83,33 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!HasNonWhitespaceBeforeOpenBraceOnLine(openBraceToken, context.CancellationToken)
-            || !InterpolationLayout.CanInsertLineBreak(context.Node))
+        SourceText text = syntaxTree.GetText(context.CancellationToken);
+        BracePlacement placement = MethodBraceLayout.GetPlacement(openBraceToken, text, out TextSpan gap);
+        if (placement == BracePlacement.Join)
         {
+            // RAW469 で宣言が1行に戻る場合、直後に取り消すことになる連結は案内しません。
+            if (context.Node.Parent is MethodDeclarationSyntax method
+                && layout.Measure(method, text, context.CancellationToken) is { Kind: ListWrapKind.SingleLine } list
+                && DeclarationWrapAnalyzer.WillRemoveBreak(context.Compilation, method, list))
+            {
+                return;
+            }
+
+            context.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticCatalog.BlockOpenBracePlacementRule,
+                Location.Create(syntaxTree, gap),
+                JoinProperties,
+                DiagnosticCatalog.OpenBraceAfterParametersMessage));
             return;
         }
 
-        context.ReportDiagnostic(
-            Diagnostic.Create(
-                DiagnosticCatalog.BlockOpenBraceNewLineRule,
-                openBraceToken.GetLocation()));
+        if (placement == BracePlacement.NewLine && InterpolationLayout.CanInsertLineBreak(context.Node))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticCatalog.BlockOpenBracePlacementRule,
+                openBraceToken.GetLocation(),
+                DiagnosticCatalog.OpenBraceNewLineMessage));
+        }
     }
 
     /// <summary>
@@ -99,35 +128,5 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             AccessorListSyntax accessorList => accessorList.OpenBraceToken,
             _ => default,
         };
-    }
-
-    /// <summary>
-    /// 開き波括弧の同一行前方に空白以外の文字があるか判定します。
-    /// </summary>
-    /// <param name="openBraceToken">開き波括弧トークンです。</param>
-    /// <param name="cancellationToken">キャンセル通知トークンです。</param>
-    /// <returns>空白以外の文字がある場合は <see langword="true" /> を返します。</returns>
-    private static bool HasNonWhitespaceBeforeOpenBraceOnLine(
-        SyntaxToken openBraceToken,
-        CancellationToken cancellationToken)
-    {
-        SyntaxTree? syntaxTree = openBraceToken.SyntaxTree;
-        if (syntaxTree is null)
-        {
-            return false;
-        }
-
-        SourceText sourceText = syntaxTree.GetText(cancellationToken);
-        TextLine line = sourceText.Lines.GetLineFromPosition(openBraceToken.SpanStart);
-
-        for (int position = line.Start; position < openBraceToken.SpanStart; position++)
-        {
-            if (!char.IsWhiteSpace(sourceText[position]))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

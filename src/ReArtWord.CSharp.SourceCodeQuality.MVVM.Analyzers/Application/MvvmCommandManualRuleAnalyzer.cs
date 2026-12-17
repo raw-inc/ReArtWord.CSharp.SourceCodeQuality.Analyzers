@@ -15,9 +15,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="fieldDeclaration">field宣言です。</param>
-    public static void AnalyzeFieldDeclaration(
-        SyntaxNodeAnalysisContext context,
-        FieldDeclarationSyntax fieldDeclaration)
+    public static void AnalyzeFieldDeclaration(SyntaxNodeAnalysisContext context, FieldDeclarationSyntax fieldDeclaration)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, fieldDeclaration))
         {
@@ -25,8 +23,7 @@ internal static class MvvmCommandManualRuleAnalyzer
         }
 
         ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            fieldDeclaration.Declaration.Type,
-            context.CancellationToken).Type;
+            fieldDeclaration.Declaration.Type, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandType(typeSymbol))
         {
             return;
@@ -45,18 +42,14 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="propertyDeclaration">property宣言です。</param>
-    public static void AnalyzePropertyDeclaration(
-        SyntaxNodeAnalysisContext context,
-        PropertyDeclarationSyntax propertyDeclaration)
+    public static void AnalyzePropertyDeclaration(SyntaxNodeAnalysisContext context, PropertyDeclarationSyntax propertyDeclaration)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, propertyDeclaration))
         {
             return;
         }
 
-        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            propertyDeclaration.Type,
-            context.CancellationToken).Type;
+        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(propertyDeclaration.Type, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandType(typeSymbol))
         {
             return;
@@ -72,9 +65,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="objectCreation">ObjectCreation式です。</param>
-    public static void AnalyzeObjectCreation(
-        SyntaxNodeAnalysisContext context,
-        ObjectCreationExpressionSyntax objectCreation)
+    public static void AnalyzeObjectCreation(SyntaxNodeAnalysisContext context, ObjectCreationExpressionSyntax objectCreation)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || IsInsideCommandMemberDeclaration(objectCreation))
@@ -83,8 +74,7 @@ internal static class MvvmCommandManualRuleAnalyzer
         }
 
         ITypeSymbol? typeSymbol = GetObjectCreationTypeSymbol(
-            objectCreation,
-            context.SemanticModel,
+            objectCreation, context.SemanticModel,
             context.CancellationToken);
         if (!MvvmSymbolHelper.IsManualCommandCreationType(typeSymbol))
         {
@@ -101,9 +91,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="objectCreation">target-typed ObjectCreation式です。</param>
-    public static void AnalyzeImplicitObjectCreation(
-        SyntaxNodeAnalysisContext context,
-        ImplicitObjectCreationExpressionSyntax objectCreation)
+    public static void AnalyzeImplicitObjectCreation(SyntaxNodeAnalysisContext context, ImplicitObjectCreationExpressionSyntax objectCreation)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || IsInsideCommandMemberDeclaration(objectCreation))
@@ -111,9 +99,7 @@ internal static class MvvmCommandManualRuleAnalyzer
             return;
         }
 
-        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(
-            objectCreation,
-            context.CancellationToken).Type;
+        ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(objectCreation, context.CancellationToken).Type;
         if (!MvvmSymbolHelper.IsManualCommandCreationType(typeSymbol))
         {
             return;
@@ -143,10 +129,7 @@ internal static class MvvmCommandManualRuleAnalyzer
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>取得した型シンボルです。</returns>
     private static ITypeSymbol? GetObjectCreationTypeSymbol(
-        ObjectCreationExpressionSyntax objectCreation,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
+        ObjectCreationExpressionSyntax objectCreation, SemanticModel semanticModel, CancellationToken cancellationToken){
         TypeInfo typeInfo = semanticModel.GetTypeInfo(objectCreation.Type, cancellationToken);
         if (typeInfo.Type is not null)
         {

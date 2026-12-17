@@ -33,15 +33,11 @@ public sealed class RazorComponentAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(
             RazorCodeBehindRuleAnalyzer.AnalyzeMember,
-            SyntaxKind.MethodDeclaration,
-            SyntaxKind.PropertyDeclaration,
-            SyntaxKind.FieldDeclaration,
-            SyntaxKind.EventDeclaration,
+            SyntaxKind.MethodDeclaration, SyntaxKind.PropertyDeclaration,
+            SyntaxKind.FieldDeclaration, SyntaxKind.EventDeclaration,
             SyntaxKind.EventFieldDeclaration,
-            SyntaxKind.ConstructorDeclaration,
-            SyntaxKind.ClassDeclaration,
-            SyntaxKind.StructDeclaration,
-            SyntaxKind.RecordDeclaration);
+            SyntaxKind.ConstructorDeclaration, SyntaxKind.ClassDeclaration,
+            SyntaxKind.StructDeclaration, SyntaxKind.RecordDeclaration);
         context.RegisterCompilationStartAction(InitializeCompilation);
     }
 

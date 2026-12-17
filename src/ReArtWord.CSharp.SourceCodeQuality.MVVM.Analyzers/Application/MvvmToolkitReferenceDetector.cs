@@ -23,10 +23,7 @@ internal static class MvvmToolkitReferenceDetector
     /// <param name="options">Analyzerオプションです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>参照済みの場合は <see langword="true" /> を返します。</returns>
-    public static bool HasToolkitReference(
-        Compilation compilation,
-        AnalyzerOptions options,
-        CancellationToken cancellationToken)
+    public static bool HasToolkitReference(Compilation compilation, AnalyzerOptions options, CancellationToken cancellationToken)
     {
         if (compilation.ReferencedAssemblyNames.Any(static reference =>
             reference.Name.Equals(ToolkitPackageName, StringComparison.OrdinalIgnoreCase)))

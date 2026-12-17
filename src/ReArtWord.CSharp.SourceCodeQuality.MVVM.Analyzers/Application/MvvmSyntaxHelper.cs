@@ -32,10 +32,7 @@ internal static class MvvmSyntaxHelper
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>所属クラスの型シンボルです。</returns>
-    public static INamedTypeSymbol? GetContainingClassSymbol(
-        SyntaxNode node,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
+    public static INamedTypeSymbol? GetContainingClassSymbol(SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         ClassDeclarationSyntax? classDeclaration = node.FirstAncestorOrSelf<ClassDeclarationSyntax>();
         if (classDeclaration is null)
@@ -53,10 +50,7 @@ internal static class MvvmSyntaxHelper
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>所属ViewModel型です。</returns>
-    public static INamedTypeSymbol? GetContainingViewModelSymbol(
-        SyntaxNode node,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
+    public static INamedTypeSymbol? GetContainingViewModelSymbol(SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         INamedTypeSymbol? typeSymbol = GetContainingClassSymbol(node, semanticModel, cancellationToken);
         if (MvvmViewModelSymbolHelper.IsViewModel(typeSymbol))
@@ -92,11 +86,8 @@ internal static class MvvmSyntaxHelper
     /// <param name="predicate">属性判定です。</param>
     /// <returns>一致した属性一覧です。</returns>
     public static IEnumerable<AttributeSyntax> GetMatchingAttributes(
-        SyntaxList<AttributeListSyntax> attributeLists,
-        SemanticModel semanticModel,
-        Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate,
-        CancellationToken cancellationToken)
-    {
+        SyntaxList<AttributeListSyntax> attributeLists, SemanticModel semanticModel,
+        Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate, CancellationToken cancellationToken){
         foreach (AttributeListSyntax attributeList in attributeLists)
         {
             foreach (AttributeSyntax attribute in attributeList.Attributes)
@@ -118,11 +109,8 @@ internal static class MvvmSyntaxHelper
     /// <param name="predicate">属性判定です。</param>
     /// <returns>一致する属性がある場合は <see langword="true" /> を返します。</returns>
     public static bool HasMatchingAttribute(
-        SyntaxList<AttributeListSyntax> attributeLists,
-        SemanticModel semanticModel,
-        Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate,
-        CancellationToken cancellationToken)
-    {
+        SyntaxList<AttributeListSyntax> attributeLists, SemanticModel semanticModel,
+        Func<AttributeSyntax, SemanticModel, CancellationToken, bool> predicate, CancellationToken cancellationToken){
         return GetMatchingAttributes(attributeLists, semanticModel, predicate, cancellationToken).Any();
     }
 
@@ -132,9 +120,7 @@ internal static class MvvmSyntaxHelper
     /// <param name="attributeList">属性リストです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>直前コメントがある場合は <see langword="true" /> を返します。</returns>
-    public static bool HasJapaneseLineCommentImmediatelyBefore(
-        AttributeListSyntax attributeList,
-        CancellationToken cancellationToken)
+    public static bool HasJapaneseLineCommentImmediatelyBefore(AttributeListSyntax attributeList, CancellationToken cancellationToken)
     {
         FileLinePositionSpan span = attributeList.SyntaxTree.GetLineSpan(attributeList.Span, cancellationToken);
         int startLine = span.StartLinePosition.Line;

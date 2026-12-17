@@ -14,12 +14,9 @@ internal static partial class MvvmDiagnosticCatalog
     public static ImmutableArray<DiagnosticDescriptor> CreateSupportedDiagnostics()
     {
         return ImmutableArray.Create(
-            ToolkitPackageRequiredRule,
-            ObservablePropertyRequiredRule,
-            PartialHookRequiredRule,
-            NotifyPropertyChangedForRequiredRule,
-            RelayCommandRequiredRule,
-            RelayCommandNameofRequiredRule,
+            ToolkitPackageRequiredRule, ObservablePropertyRequiredRule,
+            PartialHookRequiredRule, NotifyPropertyChangedForRequiredRule,
+            RelayCommandRequiredRule, RelayCommandNameofRequiredRule,
             NotifyPropertyChangedForNameofRequiredRule,
             ObservablePropertyPartialPropertyRule,
             ViewModelSuffixRequiredRule,
@@ -31,14 +28,11 @@ internal static partial class MvvmDiagnosticCatalog
             ViewModelServiceCreationRule,
             ManualPropertyChangedInvocationRule,
             NotifyPropertyChangedForDependencyRule,
-            RelayCommandMethodNameRule,
-            RelayCommandPrivateMethodRule,
+            RelayCommandMethodNameRule, RelayCommandPrivateMethodRule,
             RelayCommandReturnTypeRule,
             ObservablePropertyChangedReassignmentRule,
-            ViewModelViewReferenceRule,
-            ViewModelApplicationCurrentRule,
-            ViewModelSealedOrAbstractRule,
-            ObservablePropertyCollectionRule,
+            ViewModelViewReferenceRule, ViewModelApplicationCurrentRule,
+            ViewModelSealedOrAbstractRule, ObservablePropertyCollectionRule,
             ViewModelPublicPropertyNotificationRule,
             RelayCommandConcurrentExecutionCommentRule);
     }

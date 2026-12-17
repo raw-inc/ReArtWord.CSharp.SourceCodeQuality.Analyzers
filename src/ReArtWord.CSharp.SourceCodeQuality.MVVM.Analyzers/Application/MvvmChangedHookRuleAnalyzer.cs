@@ -16,14 +16,11 @@ internal static class MvvmChangedHookRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
-    public static void AnalyzeMethodDeclaration(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration)
+    public static void AnalyzeMethodDeclaration(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration)
     {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, methodDeclaration)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
-                methodDeclaration,
-                context.SemanticModel,
+                methodDeclaration, context.SemanticModel,
                 context.CancellationToken) is null)
         {
             return;
@@ -64,10 +61,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="propertyName">対象プロパティ名です。</param>
-    private static void AnalyzeAssignments(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration,
-        string propertyName)
+    private static void AnalyzeAssignments(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration, string propertyName)
     {
         IEnumerable<AssignmentExpressionSyntax> assignments = methodDeclaration.DescendantNodes()
             .OfType<AssignmentExpressionSyntax>();
@@ -90,10 +84,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="propertyName">対象プロパティ名です。</param>
-    private static void AnalyzeIncrementOrDecrement(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration,
-        string propertyName)
+    private static void AnalyzeIncrementOrDecrement(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration, string propertyName)
     {
         IEnumerable<ExpressionSyntax> expressions = methodDeclaration.DescendantNodes()
             .Where(static node =>
@@ -128,10 +119,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     /// <param name="expression">対象式です。</param>
     /// <param name="propertyName">プロパティ名です。</param>
     /// <returns>対象プロパティの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsMatchingPropertyExpression(
-        SyntaxNodeAnalysisContext context,
-        ExpressionSyntax expression,
-        string propertyName)
+    private static bool IsMatchingPropertyExpression(SyntaxNodeAnalysisContext context, ExpressionSyntax expression, string propertyName)
     {
         ISymbol? symbol = context.SemanticModel.GetSymbolInfo(expression, context.CancellationToken).Symbol;
         if (symbol is IPropertySymbol propertySymbol)

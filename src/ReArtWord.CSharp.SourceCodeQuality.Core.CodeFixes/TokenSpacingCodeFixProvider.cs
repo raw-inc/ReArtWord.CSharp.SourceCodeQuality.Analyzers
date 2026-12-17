@@ -44,12 +44,13 @@ public sealed class TokenSpacingCodeFixProvider : CodeFixProvider
         CancellationToken cancellationToken)
     {
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        CallerArgumentExpressionGuard? caller = await CallerArgumentExpressionGuard.CreateAsync(document, cancellationToken).ConfigureAwait(false);
-        if (root is null || caller is null)
+        SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (root is null || model is null)
         {
             return null;
         }
 
+        CallerArgumentExpressionGuard caller = new(model, cancellationToken);
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<TextSpan, TextChange> changes = [];
         foreach (Diagnostic diagnostic in diagnostics)
@@ -116,7 +117,9 @@ public sealed class TokenSpacingCodeFixProvider : CodeFixProvider
                 return;
             }
 
-            string target = right.IsKind(SyntaxKind.CommaToken) ? string.Empty : " ";
+            bool remove = right.IsKind(SyntaxKind.CommaToken)
+                || BraceCodeFixProvider.TryGetJoinGap(right, text, model.Compilation, out TextSpan join) && join == gap;
+            string target = remove ? string.Empty : " ";
             if (original != target && !caller.IsCaptured(root, gap))
             {
                 changes[gap] = new TextChange(gap, target);

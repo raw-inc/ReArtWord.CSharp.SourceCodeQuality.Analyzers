@@ -20,6 +20,7 @@ public sealed class CallerArgumentExpressionCodeFixTests
     [InlineData("RAW457", "int", "a  + b")]
     [InlineData("RAW458", "int", "a+b")]
     [InlineData("RAW459", "int", "System.Math.Max(a,b)")]
+    [InlineData("RAW468", "int", "System.Math.Max(\n  a,\n  b)")]
     [InlineData("RAW454", "int", "a\t+ b")]
     [InlineData("RAW456", "int", "a < b ? a : b")]
     [InlineData("RAW463", "bool", "a is 0 or 1 and < 2")]
@@ -191,6 +192,7 @@ public sealed class CallerArgumentExpressionCodeFixTests
     [InlineData("RAW451", "x > 0")]
     [InlineData("RAW460", "p != null")]
     [InlineData("RAW458", "x+1")]
+    [InlineData("RAW468", "System.Math.Abs(\n  x)")]
     public async Task CallerArgumentExpression_拡張メソッドの呼び出し元を変更しない(string id, string value)
     {
         using CodeFixTest test = Create(id);
@@ -237,6 +239,7 @@ public sealed class CallerArgumentExpressionCodeFixTests
     {
         "RAW454" => new(new WhitespaceTabCodeFixProvider(), new WhitespaceTabAnalyzer()),
         "RAW456" => new(new TernaryLayoutCodeFixProvider(), new TernaryExpressionStyleAnalyzer()),
+        "RAW468" => new(new InvocationWrapCodeFixProvider(), new InvocationWrapAnalyzer()),
         "RAW463" => new(new LogicalPatternCodeFixProvider(), new MixedLogicalPatternAnalyzer()),
         "RAW441" or "RAW442" => new(new BraceCodeFixProvider(), new ControlFlowStyleAnalyzer()),
         "RAW452" => new(new BraceCodeFixProvider(), new BracePlacementAnalyzer()),

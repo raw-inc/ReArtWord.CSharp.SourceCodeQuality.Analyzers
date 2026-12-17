@@ -11,7 +11,8 @@
 | XMLコメントをコンパイラーに解析させる設定 | `.props`／`.csproj` の `GenerateDocumentationFile` |
 | クラスの行数、partial宣言数、三項演算子の条件数 | `Directory.Build.props` または `.csproj` |
 | `RAW174`・`RAW175` に共通の[値型の推定サイズの上限](#行数などの上限を変更する) | `Directory.Build.props` または `.csproj` の `RAW174MaxEstimatedStructSize` |
-| 三項演算子の整列に使う全角文字の幅 | `Directory.Build.props` または `.csproj` の `RAW456FullWidthCharacterWidth` |
+| [メソッド呼び出しと宣言の折り返しの基準値](#行数などの上限を変更する) | `Directory.Build.props` または `.csproj` の `RAW468InvocationWrapThreshold`・`RAW469DeclarationWrapThreshold` |
+| 三項演算子の整列と引数の折り返しに使う全角文字の幅 | `Directory.Build.props` または `.csproj` の `RAW456FullWidthCharacterWidth` |
 | `NoWarn` に指定できる診断ID | `Directory.Build.props` または `.csproj` |
 | Unity向けの判定 | `Directory.Build.props` または `.csproj` の `TargetArchitecture` |
 | 特定の宣言でのみ必要な例外 | 理由を記載した `SuppressMessage` |
@@ -30,6 +31,9 @@ dotnet_diagnostic.RAW177.severity = warning
 dotnet_diagnostic.RAW451.severity = warning
 dotnet_diagnostic.RAW465.severity = error
 dotnet_diagnostic.RAW466.severity = warning
+dotnet_diagnostic.RAW467.severity = error
+dotnet_diagnostic.RAW468.severity = error
+dotnet_diagnostic.RAW469.severity = error
 dotnet_diagnostic.RAW120A.severity = none
 dotnet_diagnostic.RAW120B.severity = none
 ```
@@ -47,6 +51,8 @@ dotnet_diagnostic.RAW120B.severity = none
 フォルダーやファイルを限定したい場合は、`.editorconfig` のセクションを分けてください。
 ボックス化の検査（`RAW177`）は、クラスやレコードに値型への変更を提案する規則とは個別に設定できます。
 `RAW465` を無効にしても、その対象となる排他的な `if` 文の並びを `RAW466` が代わりに報告することはありません。
+`RAW467` を無効にすると、外側の初期化子の直前でも `RAW431`・`RAW454`・`RAW457` がそれぞれの設定に従って空行・タブ・連続スペースを検査します。
+メソッド呼び出し（`RAW468`）と宣言（`RAW469`）の折り返しは、有効・無効、重大度、基準値を別々に指定できます。
 既存の `.editorconfig` に追記する場合は、すでにある設定との重複を確認してください。
 
 ## privateフィールドの命名方式を選ぶ
@@ -82,6 +88,8 @@ dotnet_diagnostic.RAW120B.severity = error
     <RAW174MaxEstimatedStructSize>16</RAW174MaxEstimatedStructSize>
     <RAW455TernaryConditionCountThreshold>5</RAW455TernaryConditionCountThreshold>
     <RAW456FullWidthCharacterWidth>2</RAW456FullWidthCharacterWidth>
+    <RAW468InvocationWrapThreshold>64</RAW468InvocationWrapThreshold>
+    <RAW469DeclarationWrapThreshold>128</RAW469DeclarationWrapThreshold>
     <RAW301AllowedNoWarnIds>CS1591;CA1707</RAW301AllowedNoWarnIds>
   </PropertyGroup>
   <ItemGroup>
@@ -97,13 +105,15 @@ dotnet_diagnostic.RAW120B.severity = error
 | `RAW130MaxPartialClassDeclarationCount` | `4` | 同じ型の手書きpartial class宣言数の上限 |
 | `RAW174MaxEstimatedStructSize` | `16` | 値型への変更を提案する場合の推定サイズの上限（バイト単位の正の整数） |
 | `RAW455TernaryConditionCountThreshold` | `5` | 三項演算子の条件数がこの値以上になると診断 |
-| `RAW456FullWidthCharacterWidth` | `2` | 全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
+| `RAW456FullWidthCharacterWidth` | `2` | RAW456・RAW468・RAW469で全角1文字を半角何文字分として扱うか。正の小数も指定可能 |
+| `RAW468InvocationWrapThreshold` | `64` | [メソッド呼び出しの折り返し](../rules/core.md#raw468-メソッド呼び出しの折り返し)を省ける幅。半角文字の桁数で指定 |
+| `RAW469DeclarationWrapThreshold` | `128` | [メソッド宣言の折り返し](../rules/core.md#raw469-メソッド宣言の折り返し)を省ける幅。半角文字の桁数で指定 |
 | `RAW301AllowedNoWarnIds` | `CS1591;CA1707` | `NoWarn` に指定できる診断ID。セミコロン区切り |
 
 独自設定は、`AdditionalFiles` に登録した `.props` と `.csproj` のプロパティ要素から読み取ります。
 設定ファイルにはDTDを含まない正しいXMLを使用してください。
 共通の `.props` とプロジェクト別の `.csproj` の両方に有効な数値がある場合は、`.csproj` の値を優先します。
-`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。行数・宣言数・条件数には正の整数を指定してください。
+`.csproj` が不正な値なら `.props`、そこにも有効な値がなければ既定値を使います。行数・宣言数・条件数と、呼び出し・宣言の折り返しの基準値には正の整数を指定してください。
 
 MSBuildの条件式やプロパティ参照は評価せず、ファイルに書かれた値を読み取ります。
 設定値は直接記述し、同じ設定を複数の条件付き `PropertyGroup` に分けないでください。
@@ -113,7 +123,7 @@ MSBuildの条件式やプロパティ参照は評価せず、ファイルに書�
 参照型は参照先の大きさを含めず、x86・ARMでは4バイト、x64・ARM64・Any CPUでは8バイトとして計算します。
 上限と同じ大きさの型も候補です。大きさを見積もれない場合は提案しません。
 
-## 三項演算子の整列に使う文字幅
+## 三項演算子の整列と引数の折り返しに使う文字幅
 
 全角1文字を半角1.5文字分として扱う場合は、`PropertyGroup` に次の設定を追加してください。小数点には `.` を使います。
 
@@ -122,6 +132,7 @@ MSBuildの条件式やプロパティ参照は評価せず、ファイルに書�
 ```
 
 `RAW456` は行頭から各記号の直前までの幅を合計し、最後に1回だけ端数を切り上げます。
+`RAW468` と `RAW469` も、1行にまとめたときの幅を合計してから端数を切り上げます。
 設定値が `1.5` なら全角1文字は2桁、2文字は3桁、3文字は5桁です。
 Unicode 17.0の東アジアの文字幅がWideまたはFullwidthの文字に設定値を適用し、それ以外は1文字1桁として数えます。
 

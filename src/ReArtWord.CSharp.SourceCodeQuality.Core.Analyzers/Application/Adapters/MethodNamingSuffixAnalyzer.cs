@@ -78,6 +78,7 @@ public sealed class MethodNamingSuffixAnalyzer : DiagnosticAnalyzer
 
         if (context.SemanticModel.GetDeclaredSymbol(methodDeclaration, context.CancellationToken) is IMethodSymbol method
             && (method.IsOverride || MethodContract.ImplementsInterfaceMember(method)
+                || MethodContract.IsEntryPoint(method, context.SemanticModel.Compilation, context.CancellationToken)
                 || (unity is not null && UnityMessage.IsCallback(method, unity))))
         {
             return;
