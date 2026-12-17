@@ -386,6 +386,9 @@ if (!user.IsActive)
 | RAW616 | Error | テストを除く | interface名に `I` 接頭辞を要求 |
 | RAW617 | Error | テストを除く | class／struct／interface／record／enum名をPascalCaseに限定 |
 
+エントリーポイントに選ばれた `Main` は、引数や名前を変更すると起動できなくなるため、RAW510・RAW601・RAW610・RAW611 の対象外です。
+ライブラリ内の `Main` や起動クラスに選ばれなかった型の `Main` は通常どおり検査します。
+
 `RAW510` は、インターフェースの暗黙実装では引数の追加や並べ替えを求めません。
 末尾に `CancellationToken` がある場合は、実装契約を変えずに指定できる既定値を検査します。
 
