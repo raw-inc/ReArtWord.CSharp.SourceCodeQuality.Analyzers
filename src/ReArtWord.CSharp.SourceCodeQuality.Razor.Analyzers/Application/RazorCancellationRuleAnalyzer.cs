@@ -20,8 +20,7 @@ internal static class RazorCancellationRuleAnalyzer
     public static void AnalyzeInvocation(
         OperationAnalysisContext context,
         INamedTypeSymbol component,
-        INamedTypeSymbol cancellation)
-    {
+        INamedTypeSymbol cancellation){
         string disposeMethodName = nameof(IDisposable.Dispose);
         string disposeAsyncMethodName = "DisposeAsync";
         if (context.ContainingSymbol.Name.Equals(disposeMethodName, StringComparison.Ordinal)

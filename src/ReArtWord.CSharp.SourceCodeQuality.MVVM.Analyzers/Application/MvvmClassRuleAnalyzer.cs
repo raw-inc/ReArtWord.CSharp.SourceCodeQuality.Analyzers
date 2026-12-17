@@ -17,8 +17,7 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="classDeclaration">クラス宣言です。</param>
     public static void AnalyzeClassDeclaration(
         SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration)
-    {
+        ClassDeclarationSyntax classDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, classDeclaration))
         {
             return;
@@ -46,8 +45,7 @@ internal static class MvvmClassRuleAnalyzer
     private static void AnalyzeViewModelNaming(
         SyntaxNodeAnalysisContext context,
         ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol)
-    {
+        INamedTypeSymbol typeSymbol){
         bool hasViewModelSuffix = MvvmViewModelSymbolHelper.HasViewModelSuffix(typeSymbol);
         bool hasObservableBase = MvvmViewModelSymbolHelper.HasToolkitObservableBase(typeSymbol);
         Location identifierLocation = classDeclaration.Identifier.GetLocation();
@@ -73,8 +71,7 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="classDeclaration">クラス宣言です。</param>
     private static void AnalyzeDirectNotifyImplementation(
         SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration)
-    {
+        ClassDeclarationSyntax classDeclaration){
         if (classDeclaration.BaseList is null)
         {
             return;
@@ -105,8 +102,7 @@ internal static class MvvmClassRuleAnalyzer
     private static void AnalyzeSealedOrAbstract(
         SyntaxNodeAnalysisContext context,
         ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol)
-    {
+        INamedTypeSymbol typeSymbol){
         if (!MvvmViewModelSymbolHelper.IsViewModel(typeSymbol)
             || typeSymbol.IsSealed
             || typeSymbol.IsAbstract)

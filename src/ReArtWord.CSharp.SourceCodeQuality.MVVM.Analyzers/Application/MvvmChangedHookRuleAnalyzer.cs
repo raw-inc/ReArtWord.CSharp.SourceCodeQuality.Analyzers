@@ -18,8 +18,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     public static void AnalyzeMethodDeclaration(
         SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration)
-    {
+        MethodDeclarationSyntax methodDeclaration){
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, methodDeclaration)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 methodDeclaration,
@@ -67,8 +66,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     private static void AnalyzeAssignments(
         SyntaxNodeAnalysisContext context,
         MethodDeclarationSyntax methodDeclaration,
-        string propertyName)
-    {
+        string propertyName){
         IEnumerable<AssignmentExpressionSyntax> assignments = methodDeclaration.DescendantNodes()
             .OfType<AssignmentExpressionSyntax>();
         foreach (AssignmentExpressionSyntax assignment in assignments)
@@ -93,8 +91,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     private static void AnalyzeIncrementOrDecrement(
         SyntaxNodeAnalysisContext context,
         MethodDeclarationSyntax methodDeclaration,
-        string propertyName)
-    {
+        string propertyName){
         IEnumerable<ExpressionSyntax> expressions = methodDeclaration.DescendantNodes()
             .Where(static node =>
                 node.IsKind(SyntaxKind.PreIncrementExpression)
@@ -131,8 +128,7 @@ internal static class MvvmChangedHookRuleAnalyzer
     private static bool IsMatchingPropertyExpression(
         SyntaxNodeAnalysisContext context,
         ExpressionSyntax expression,
-        string propertyName)
-    {
+        string propertyName){
         ISymbol? symbol = context.SemanticModel.GetSymbolInfo(expression, context.CancellationToken).Symbol;
         if (symbol is IPropertySymbol propertySymbol)
         {

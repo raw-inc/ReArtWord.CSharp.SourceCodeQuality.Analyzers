@@ -9,6 +9,28 @@ namespace ReArtWord.CSharp.SourceCodeQuality.Core.Analyzers.Tests.Diagnostics;
     Justification = "xUnit1030回避のため、テストではConfigureAwaitを付与しない方針です。")]
 public sealed class RAW452BracePlacementAnalyzerTests
 {
+    /// <summary>
+    /// コメントや指示行をまたぐ連結や、入力途中の宣言での配置変更は求めません。
+    /// </summary>
+    [Theory]
+    [InlineData("int value) /* 保持 */ { }")]
+    [InlineData("int value) // 保持\n    { }")]
+    [InlineData("int value)\n#if true\n    { }\n#endif")]
+    [InlineData("int value)\n#if false\n    { }\n#endif\n    { }")]
+    [InlineData("int value { }")]
+    [InlineData("int value,) { }")]
+    [InlineData("int value) { int n = ; }")]
+    public async Task RAW452_安全に連結できない宣言には報告しない(string declaration)
+    {
+        var diagnostics = await AnalyzerTestHelper.AnalyzeAsync(
+            "class C\n{\n    void Record(\n        " + declaration + "\n}",
+            new BracePlacementAnalyzer(),
+            "/repo/src/Target.cs",
+            "Sample");
+
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public async Task RAW452_ifブロックを検出する()
     {

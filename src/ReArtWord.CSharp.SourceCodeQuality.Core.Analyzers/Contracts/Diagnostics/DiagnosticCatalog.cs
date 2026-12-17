@@ -220,11 +220,6 @@ internal static partial class DiagnosticCatalog
     public const string ComparisonOperatorDirectionRuleId = "RAW451";
 
     /// <summary>
-    /// ブロック開き波括弧改行ルールの診断IDです。
-    /// </summary>
-    public const string BlockOpenBraceNewLineRuleId = "RAW452";
-
-    /// <summary>
     /// 条件部stringハードコーディング警告ルールの診断IDです。
     /// </summary>
     public const string ConditionalStringHardcodingRuleId = "RAW453";
@@ -755,18 +750,6 @@ internal static partial class DiagnosticCatalog
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "二項比較演算子 > と >= の使用を避けてください。左ほど小さく右ほど大きい方向へそろえ、直感的な読みやすさを保ちます.");
-
-    /// <summary>
-    /// ブロック開き波括弧改行ルールの診断定義です。
-    /// </summary>
-    public static readonly DiagnosticDescriptor BlockOpenBraceNewLineRule = new(
-        BlockOpenBraceNewLineRuleId,
-        "ブロック開き波括弧改行必須",
-        "開き波括弧 '{' は前の構文と同じ行に置かず、次行に配置してください。",
-        "可読性",
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "C#ブロックの開き波括弧は前の構文と同じ行に置かず、次行に配置する必要があります.");
 
     /// <summary>
     /// 条件部stringハードコーディング警告ルールの診断定義です。
