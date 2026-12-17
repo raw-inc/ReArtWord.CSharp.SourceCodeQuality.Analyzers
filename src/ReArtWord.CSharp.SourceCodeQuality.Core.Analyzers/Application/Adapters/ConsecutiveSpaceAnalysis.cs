@@ -67,7 +67,7 @@ internal static class ConsecutiveSpaceAnalysis
         }
 
         SyntaxTree? syntaxTree = previousToken.SyntaxTree;
-        if (syntaxTree is null)
+        if (syntaxTree is null || OuterInitializerAnalyzer.CoversPosition(context, previousToken, gapStart))
         {
             return;
         }
