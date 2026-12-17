@@ -26,8 +26,7 @@ internal static class MvvmToolkitReferenceDetector
     public static bool HasToolkitReference(
         Compilation compilation,
         AnalyzerOptions options,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken){
         if (compilation.ReferencedAssemblyNames.Any(static reference =>
             reference.Name.Equals(ToolkitPackageName, StringComparison.OrdinalIgnoreCase)))
         {

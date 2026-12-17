@@ -73,6 +73,36 @@ Coreに加え、次の参照を追加してください。Razorの検査にCommu
 <PackageVersion Include="ReArtWord.CSharp.SourceCodeQuality.Razor.Analyzers" Version="1.3.1" />
 ```
 
+## 起動処理を Main に移す
+
+RAW153 は、IDE のコードスタイル検査が無効でも、ビルド時に最上位レベルのステートメントを検出します。
+起動処理を型の中の `static Main` に移してください。型名やファイル名は問いません。
+例えば、`args` を使い、非同期で処理して終了コードを返す場合は、次の形にします。
+
+```csharp
+using System.Threading.Tasks;
+
+/// <summary>アプリケーションを起動します。</summary>
+internal static class Launcher
+{
+    /// <summary>起動引数を確認します。</summary>
+    /// <param name="args">起動引数です。</param>
+    /// <returns>引数の個数を返します。</returns>
+    public static async Task<int> Main(string[] args)
+    {
+        await Task.Yield();
+        return args.Length;
+    }
+}
+```
+
+引数が不要なら `string[] args` は省略できます。終了コードを返さない場合は同期処理に `void`、非同期処理に `Task` を使います。
+同期処理で終了コードを返す場合は `int` を使います。
+
+IDE0210 による最上位レベルのステートメントへの変換を避けるには、`.editorconfig` の `[*.cs]` に
+`csharp_style_prefer_top_level_statements = false` を指定してください。
+IDE0211 と診断が重複する場合は、RAW153 を使うプロジェクトで `dotnet_diagnostic.IDE0211.severity = none` と指定できます。
+
 ## ソースを直接参照する
 
 アナライザーを同時に開発する場合は、`ProjectReference` を使用できます。
