@@ -19,9 +19,8 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
-    public static void AnalyzeMethodDeclaration(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration){
+    public static void AnalyzeMethodDeclaration(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, methodDeclaration))
         {
             return;
@@ -48,9 +47,8 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
-    private static void AnalyzeMethodName(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration){
+    private static void AnalyzeMethodName(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration)
+    {
         if (!methodDeclaration.Identifier.ValueText.EndsWith(CommandSuffix, StringComparison.Ordinal))
         {
             return;
@@ -68,9 +66,7 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="methodSymbol">メソッドシンボルです。</param>
     private static void AnalyzeMethodAccessibility(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration,
-        IMethodSymbol? methodSymbol){
+        SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration, IMethodSymbol? methodSymbol){
         if (methodSymbol?.DeclaredAccessibility == Accessibility.Private)
         {
             return;
@@ -87,10 +83,8 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="methodSymbol">メソッドシンボルです。</param>
-    private static void AnalyzeReturnType(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration,
-        IMethodSymbol? methodSymbol){
+    private static void AnalyzeReturnType(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration, IMethodSymbol? methodSymbol)
+    {
         if (methodSymbol is null
             || methodSymbol.ReturnsVoid
             || MvvmViewModelSymbolHelper.IsNonGenericTaskOrValueTask(methodSymbol.ReturnType))
@@ -111,9 +105,7 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// <param name="methodSymbol">メソッドシンボルです。</param>
     /// <param name="relayCommandAttributes">RelayCommand属性一覧です。</param>
     private static void AnalyzeConcurrentExecution(
-        SyntaxNodeAnalysisContext context,
-        MethodDeclarationSyntax methodDeclaration,
-        IMethodSymbol? methodSymbol,
+        SyntaxNodeAnalysisContext context, MethodDeclarationSyntax methodDeclaration, IMethodSymbol? methodSymbol,
         IEnumerable<AttributeSyntax> relayCommandAttributes){
         if (!IsAsyncCommandMethod(methodDeclaration, methodSymbol))
         {
@@ -142,9 +134,8 @@ internal static class MvvmRelayCommandRuleAnalyzer
     /// <param name="methodDeclaration">メソッド宣言です。</param>
     /// <param name="methodSymbol">メソッドシンボルです。</param>
     /// <returns>async Commandの場合は <see langword="true" /> を返します。</returns>
-    private static bool IsAsyncCommandMethod(
-        MethodDeclarationSyntax methodDeclaration,
-        IMethodSymbol? methodSymbol){
+    private static bool IsAsyncCommandMethod(MethodDeclarationSyntax methodDeclaration, IMethodSymbol? methodSymbol)
+    {
         return methodDeclaration.Modifiers.Any(static modifier => modifier.IsKind(SyntaxKind.AsyncKeyword))
             || MvvmViewModelSymbolHelper.IsTaskOrValueTask(methodSymbol?.ReturnType);
     }

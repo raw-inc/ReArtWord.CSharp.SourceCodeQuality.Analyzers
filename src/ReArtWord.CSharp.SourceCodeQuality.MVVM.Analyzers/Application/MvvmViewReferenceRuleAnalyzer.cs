@@ -21,9 +21,8 @@ internal static class MvvmViewReferenceRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="typeName">参照する型名です。</param>
-    public static void AnalyzeTypeName(
-        SyntaxNodeAnalysisContext context,
-        SimpleNameSyntax typeName){
+    public static void AnalyzeTypeName(SyntaxNodeAnalysisContext context, SimpleNameSyntax typeName)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, typeName)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 typeName, context.SemanticModel, context.CancellationToken) is null
@@ -44,9 +43,8 @@ internal static class MvvmViewReferenceRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="memberAccess">メンバーアクセス式です。</param>
-    public static void AnalyzeMemberAccess(
-        SyntaxNodeAnalysisContext context,
-        MemberAccessExpressionSyntax memberAccess){
+    public static void AnalyzeMemberAccess(SyntaxNodeAnalysisContext context, MemberAccessExpressionSyntax memberAccess)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, memberAccess)
             || !memberAccess.Name.Identifier.ValueText.Equals(CurrentPropertyName, StringComparison.Ordinal)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
@@ -121,9 +119,8 @@ internal static class MvvmViewReferenceRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="expression">対象式です。</param>
     /// <returns>参照型です。</returns>
-    private static INamedTypeSymbol? GetReferencedType(
-        SyntaxNodeAnalysisContext context,
-        ExpressionSyntax expression){
+    private static INamedTypeSymbol? GetReferencedType(SyntaxNodeAnalysisContext context, ExpressionSyntax expression)
+    {
         SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(expression, context.CancellationToken);
         if (symbolInfo.Symbol is INamedTypeSymbol namedType)
         {

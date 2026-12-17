@@ -255,10 +255,8 @@ public sealed class MvvmToolkitUsageAnalyzer : DiagnosticAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="attribute">属性構文です。</param>
     /// <param name="descriptor">診断定義です。</param>
-    private static void ReportStringLiteralArguments(
-        SyntaxNodeAnalysisContext context,
-        AttributeSyntax attribute,
-        DiagnosticDescriptor descriptor){
+    private static void ReportStringLiteralArguments(SyntaxNodeAnalysisContext context, AttributeSyntax attribute, DiagnosticDescriptor descriptor)
+    {
         if (attribute.ArgumentList is null)
         {
             return;

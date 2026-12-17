@@ -89,8 +89,7 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (placement == BracePlacement.NewLine && HasNonWhitespaceBeforeOpenBraceOnLine(openBraceToken, text)
-            && InterpolationLayout.CanInsertLineBreak(context.Node))
+        if (placement == BracePlacement.NewLine && InterpolationLayout.CanInsertLineBreak(context.Node))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticCatalog.BlockOpenBracePlacementRule,
@@ -115,26 +114,5 @@ public sealed class BracePlacementAnalyzer : DiagnosticAnalyzer
             AccessorListSyntax accessorList => accessorList.OpenBraceToken,
             _ => default,
         };
-    }
-
-    /// <summary>
-    /// 開き波括弧の同一行前方に空白以外の文字があるか判定します。
-    /// </summary>
-    /// <param name="openBraceToken">開き波括弧トークンです。</param>
-    /// <param name="sourceText">解析対象のソースです。</param>
-    /// <returns>空白以外の文字がある場合は <see langword="true" /> を返します。</returns>
-    private static bool HasNonWhitespaceBeforeOpenBraceOnLine(SyntaxToken openBraceToken, SourceText sourceText)
-    {
-        TextLine line = sourceText.Lines.GetLineFromPosition(openBraceToken.SpanStart);
-
-        for (int position = line.Start; position < openBraceToken.SpanStart; position++)
-        {
-            if (!char.IsWhiteSpace(sourceText[position]))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -91,10 +91,8 @@ internal static class MvvmSymbolHelper
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>対象の場合は <see langword="true" /> を返します。</returns>
-    public static bool IsObservablePropertyAttribute(
-        AttributeSyntax attribute,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken){
+    public static bool IsObservablePropertyAttribute(AttributeSyntax attribute, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
         return IsAttribute(
             attribute, semanticModel, ComponentModelNamespace,
             "ObservablePropertyAttribute", "ObservableProperty",
@@ -108,10 +106,8 @@ internal static class MvvmSymbolHelper
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>対象の場合は <see langword="true" /> を返します。</returns>
-    public static bool IsNotifyPropertyChangedForAttribute(
-        AttributeSyntax attribute,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken){
+    public static bool IsNotifyPropertyChangedForAttribute(AttributeSyntax attribute, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
         return IsAttribute(
             attribute, semanticModel, ComponentModelNamespace,
             "NotifyPropertyChangedForAttribute", "NotifyPropertyChangedFor",
@@ -125,10 +121,8 @@ internal static class MvvmSymbolHelper
     /// <param name="semanticModel">セマンティックモデルです。</param>
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>対象の場合は <see langword="true" /> を返します。</returns>
-    public static bool IsRelayCommandAttribute(
-        AttributeSyntax attribute,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken){
+    public static bool IsRelayCommandAttribute(AttributeSyntax attribute, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
         return IsAttribute(
             attribute, semanticModel, InputNamespace,
             "RelayCommandAttribute", "RelayCommand", cancellationToken);
@@ -199,11 +193,7 @@ internal static class MvvmSymbolHelper
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>対象の場合は <see langword="true" /> を返します。</returns>
     private static bool IsAttribute(
-        AttributeSyntax attribute,
-        SemanticModel semanticModel,
-        string namespaceName,
-        string attributeTypeName,
-        string shortName,
+        AttributeSyntax attribute, SemanticModel semanticModel, string namespaceName, string attributeTypeName, string shortName,
         CancellationToken cancellationToken){
         SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(attribute, cancellationToken);
         if (symbolInfo.Symbol is IMethodSymbol constructorSymbol)

@@ -17,10 +17,8 @@ internal static class RazorCancellationRuleAnalyzer
     /// <param name="context">操作の解析コンテキストです。</param>
     /// <param name="component">コンポーネントの基底型です。</param>
     /// <param name="cancellation">取消トークン型です。</param>
-    public static void AnalyzeInvocation(
-        OperationAnalysisContext context,
-        INamedTypeSymbol component,
-        INamedTypeSymbol cancellation){
+    public static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol component, INamedTypeSymbol cancellation)
+    {
         string disposeMethodName = nameof(IDisposable.Dispose);
         string disposeAsyncMethodName = "DisposeAsync";
         if (context.ContainingSymbol.Name.Equals(disposeMethodName, StringComparison.Ordinal)

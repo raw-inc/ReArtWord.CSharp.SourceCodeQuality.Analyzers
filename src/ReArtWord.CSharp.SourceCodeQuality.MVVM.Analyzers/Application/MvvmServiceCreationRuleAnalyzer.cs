@@ -15,9 +15,8 @@ internal static class MvvmServiceCreationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="objectCreation">ObjectCreation式です。</param>
-    public static void AnalyzeObjectCreation(
-        SyntaxNodeAnalysisContext context,
-        ObjectCreationExpressionSyntax objectCreation){
+    public static void AnalyzeObjectCreation(SyntaxNodeAnalysisContext context, ObjectCreationExpressionSyntax objectCreation)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 objectCreation, context.SemanticModel,
@@ -44,9 +43,8 @@ internal static class MvvmServiceCreationRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="objectCreation">target-typed ObjectCreation式です。</param>
-    public static void AnalyzeImplicitObjectCreation(
-        SyntaxNodeAnalysisContext context,
-        ImplicitObjectCreationExpressionSyntax objectCreation){
+    public static void AnalyzeImplicitObjectCreation(SyntaxNodeAnalysisContext context, ImplicitObjectCreationExpressionSyntax objectCreation)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, objectCreation)
             || MvvmSyntaxHelper.GetContainingViewModelSymbol(
                 objectCreation, context.SemanticModel,
@@ -74,9 +72,7 @@ internal static class MvvmServiceCreationRuleAnalyzer
     /// <param name="cancellationToken">キャンセル制御です。</param>
     /// <returns>取得した型シンボルです。</returns>
     private static ITypeSymbol? GetObjectCreationTypeSymbol(
-        ObjectCreationExpressionSyntax objectCreation,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken){
+        ObjectCreationExpressionSyntax objectCreation, SemanticModel semanticModel, CancellationToken cancellationToken){
         TypeInfo typeInfo = semanticModel.GetTypeInfo(objectCreation.Type, cancellationToken);
         if (typeInfo.Type is not null)
         {

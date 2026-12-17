@@ -15,9 +15,8 @@ internal static class MvvmClassRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
-    public static void AnalyzeClassDeclaration(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration){
+    public static void AnalyzeClassDeclaration(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration)
+    {
         if (!MvvmSyntaxHelper.IsSyntaxTarget(context, classDeclaration))
         {
             return;
@@ -40,10 +39,8 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
     /// <param name="typeSymbol">クラスの型シンボルです。</param>
-    private static void AnalyzeViewModelNaming(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol){
+    private static void AnalyzeViewModelNaming(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol typeSymbol)
+    {
         bool hasViewModelSuffix = MvvmViewModelSymbolHelper.HasViewModelSuffix(typeSymbol);
         bool hasObservableBase = MvvmViewModelSymbolHelper.HasToolkitObservableBase(typeSymbol);
         Location identifierLocation = classDeclaration.Identifier.GetLocation();
@@ -67,9 +64,8 @@ internal static class MvvmClassRuleAnalyzer
     /// </summary>
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
-    private static void AnalyzeDirectNotifyImplementation(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration){
+    private static void AnalyzeDirectNotifyImplementation(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration)
+    {
         if (classDeclaration.BaseList is null)
         {
             return;
@@ -95,10 +91,8 @@ internal static class MvvmClassRuleAnalyzer
     /// <param name="context">構文ノード解析コンテキストです。</param>
     /// <param name="classDeclaration">クラス宣言です。</param>
     /// <param name="typeSymbol">クラスの型シンボルです。</param>
-    private static void AnalyzeSealedOrAbstract(
-        SyntaxNodeAnalysisContext context,
-        ClassDeclarationSyntax classDeclaration,
-        INamedTypeSymbol typeSymbol){
+    private static void AnalyzeSealedOrAbstract(SyntaxNodeAnalysisContext context, ClassDeclarationSyntax classDeclaration, INamedTypeSymbol typeSymbol)
+    {
         if (!MvvmViewModelSymbolHelper.IsViewModel(typeSymbol)
             || typeSymbol.IsSealed
             || typeSymbol.IsAbstract)
